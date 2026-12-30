@@ -67,3 +67,10 @@ To check the public endpoints when network access and terms permit, run
 `SENTINEL_LIVE_SMOKE=true mvn -Dtest=OpenMeteoLiveTest test` on a Unix shell.
 The CI network smoke job is informational because provider availability and rate
 limits are external dependencies.
+
+## Regional historical study
+
+The [retrospective study](RETROSPECTIVE_STUDY.md) uses a real NASA GLC snapshot
+and ERA5 reanalysis. Its matched backgrounds are unlabelled, so its evaluation
+does not validate operational forecasts. The research classifier is separate
+from the optional as-of model export described above.
