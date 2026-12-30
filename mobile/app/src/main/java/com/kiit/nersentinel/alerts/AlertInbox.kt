@@ -61,11 +61,11 @@ fun AlertInbox(
     val sending = remember { mutableStateMapOf<String, Boolean>() }
     val failed = remember { mutableStateMapOf<String, Boolean>() }
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Alert inbox", onBack) { CircleAction(Mark.Refresh, "Refresh alerts", refresh) }
+        PageHeader("Alert inbox", onBack, "Pilot notices") { CircleAction(Mark.Refresh, "Refresh alerts", refresh) }
         LazyColumn(contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
-                Text("Pilot notices for all zones", style = type.titleMedium)
+                SectionTitle(Mark.Bell, "Notice feed", "Pilot notices for all zones")
                 Hint("Checks every 15 seconds while open. Follow local authorities for safety guidance.")
                 Spacer(Modifier.height(12.dp))
                 LanguageChoice(language, changeLanguage)
