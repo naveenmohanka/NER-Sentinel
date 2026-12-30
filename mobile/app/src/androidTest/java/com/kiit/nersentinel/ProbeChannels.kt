@@ -14,7 +14,7 @@ internal interface ProbeChannel : Closeable {
 internal class SocketProbeChannel(port: Int) : ProbeChannel {
     private val socket = Socket().apply {
         connect(InetSocketAddress("127.0.0.1", port), 5000)
-        soTimeout = 600000
+        soTimeout = 1500000
     }
     private val input = socket.getInputStream().bufferedReader()
     private val output = socket.getOutputStream().bufferedWriter()
@@ -35,7 +35,7 @@ internal class PrivateProbeChannel(private val directory: File) : ProbeChannel {
 
     override fun receive(): String? {
         val path = File(directory, "command-" + incoming++)
-        val deadline = SystemClock.elapsedRealtime() + 600000L
+        val deadline = SystemClock.elapsedRealtime() + 1500000L
         do {
             if (!directory.isDirectory) return null
             if (path.isFile) {

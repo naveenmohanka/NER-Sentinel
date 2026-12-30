@@ -1,6 +1,6 @@
 import io
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import pilot_rehearsal as rehearsal
 from device_push import Stop
 
@@ -54,3 +54,25 @@ class WorkflowTest(unittest.TestCase):
         with patch.object(rehearsal, 'api', side_effect=api), self.assertRaisesRegex(Stop, 'not empty'):
             rehearsal.operation(12345, io.BytesIO())
         self.assertEqual(state['events'], [])
+
+class LocalRuntimeTest(unittest.TestCase):
+    def test_browser_permission_failure_keeps_manual_workflow_running(self):
+        with patch.object(rehearsal.webbrowser, 'open', side_effect=PermissionError):
+            rehearsal.show_dashboard('http://127.0.0.1:12345/#reports')
+
+    def test_locked_temporary_files_do_not_mask_workflow_error(self):
+        with patch.object(rehearsal.tempfile, 'mkdtemp', return_value='test-scratch'), \
+             patch.object(rehearsal.shutil, 'rmtree', side_effect=PermissionError), \
+             patch.object(rehearsal.time, 'sleep'), \
+             self.assertRaisesRegex(Stop, 'original workflow error'):
+            with rehearsal.rehearsal_directory():
+                raise Stop('original workflow error')
+
+    def test_windows_stops_only_its_own_service_tree(self):
+        process = Mock(pid=123)
+        process.poll.side_effect = [None, 0]
+        with patch.object(rehearsal.os, 'name', 'nt'), patch.object(rehearsal.sp, 'run') as run:
+            rehearsal.stop_service(process, 'dashboard')
+        run.assert_called_once_with(['taskkill.exe', '/PID', '123', '/T', '/F'],
+                                    capture_output=True, timeout=15)
+        process.terminate.assert_not_called()

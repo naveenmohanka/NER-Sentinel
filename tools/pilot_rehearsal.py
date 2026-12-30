@@ -55,6 +55,32 @@ def wait_for(check, seconds, hint, process=None):
     raise Stop(hint)
 
 
+def stop_service(child, name):
+    """Stop only the process tree that this rehearsal started."""
+    if os.name == "nt" and child.poll() is None:
+        # Next starts a child server on Windows. Stopping only the CLI leaves
+        # that server holding the temporary log open.
+        try:
+            sp.run(["taskkill.exe", "/PID", str(child.pid), "/T", "/F"],
+                   capture_output=True, timeout=15)
+        except (OSError, sp.TimeoutExpired):
+            pass
+    if child.poll() is None:
+        try:
+            child.terminate()
+        except OSError:
+            if child.poll() is None:
+                print(f"Could not stop the local {name} process. Check PID {child.pid}.", flush=True)
+    try:
+        child.wait(timeout=10)
+    except (OSError, sp.TimeoutExpired):
+        try:
+            child.kill()
+            child.wait(timeout=5)
+        except (OSError, sp.TimeoutExpired):
+            print(f"Could not confirm that local {name} stopped. Check PID {child.pid}.", flush=True)
+
+
 @contextlib.contextmanager
 def service(args, env, directory, name):
     # Do not include the environment or logs in errors; it may contain ADC metadata.
@@ -63,13 +89,35 @@ def service(args, env, directory, name):
         try:
             yield child
         finally:
-            if child.poll() is None:
-                child.terminate()
-                try:
-                    child.wait(timeout=10)
-                except sp.TimeoutExpired:
-                    child.kill()
-                    child.wait()
+            stop_service(child, name)
+
+
+@contextlib.contextmanager
+def rehearsal_directory():
+    directory = tempfile.mkdtemp(prefix="ner-rehearsal-")
+    try:
+        yield directory
+    finally:
+        # Windows can briefly lock logs after a child exits. Never replace the
+        # actual workflow error with a second error while removing scratch.
+        for _ in range(6):
+            try:
+                shutil.rmtree(directory)
+                break
+            except FileNotFoundError:
+                break
+            except OSError:
+                time.sleep(0.5)
+        else:
+            print("Local rehearsal files are still locked. Temporary directory retained:", directory, flush=True)
+
+
+def show_dashboard(url):
+    print("Open " + url, flush=True)
+    try:
+        webbrowser.open(url)
+    except (OSError, webbrowser.Error):
+        print("Automatic browser launch failed; use the displayed URL manually.", flush=True)
 
 
 def local_env():
@@ -97,28 +145,33 @@ def operation(port, stream, dashboard_port=None):
     report = record["report_id"]
     print("REPORT STORED - synthetic Zone A report.", flush=True)
     if dashboard_port:
-        print(f"Open http://127.0.0.1:{dashboard_port}/#reports. Review the only report, choose Verify,"
+        print("You have 10 minutes to verify the synthetic report. Choose Verify,"
               " enter 'Test exercise' and save.", flush=True)
-        webbrowser.open(f"http://127.0.0.1:{dashboard_port}/#reports")
+        show_dashboard(f"http://127.0.0.1:{dashboard_port}/#reports")
     else:
         api(port, f"reports/{report}/reviews", {
             "status": "VERIFIED", "expected_version": 0, "reason": "Synthetic rehearsal"})
     candidate = wait_for(lambda: next((row for row in api(port, "alerts")
-        if row["reportId"] == report and row["status"] == "PENDING"), None),
-        180 if dashboard_port else 10, "No pending candidate created.")
+        if row["reportId"] == report and row["status"] in ("PENDING", "APPROVED")), None),
+        600 if dashboard_port else 10, "No verified candidate appeared within the review window.")
     alert = candidate["id"]
-    if api(port, "alerts/inbox") or api(port, "alerts/delivery"):
-        raise Stop("Unapproved notice was published or queued.")
-    print("VERIFIED - candidate pending, no notification sent yet.", flush=True)
-    if dashboard_port:
-        print(f"Open http://127.0.0.1:{dashboard_port}/alerts-status and review the candidate."
-              " Enter 'Test exercise' and approve.", flush=True)
-        webbrowser.open(f"http://127.0.0.1:{dashboard_port}/alerts-status")
+    premature = api(port, "alerts/inbox") or api(port, "alerts/delivery")
+    if premature and candidate["status"] == "PENDING":
+        candidate = next(row for row in api(port, "alerts") if row["id"] == alert)
+        if candidate["status"] == "PENDING":
+            raise Stop("Unapproved notice was published or queued.")
+    if candidate["status"] == "PENDING":
+        print("VERIFIED - candidate pending, no notification sent yet.", flush=True)
+        if dashboard_port:
+            print("You have 10 minutes to review the candidate. Enter 'Test exercise' and approve.", flush=True)
+            show_dashboard(f"http://127.0.0.1:{dashboard_port}/alerts-status")
+        else:
+            api(port, f"alerts/{alert}/actions", {
+                "action": "APPROVE", "version": candidate["version"], "reason": "Synthetic rehearsal"})
     else:
-        api(port, f"alerts/{alert}/actions", {
-            "action": "APPROVE", "version": candidate["version"], "reason": "Synthetic rehearsal"})
+        print("VERIFIED - approval already recorded. Checking the resulting delivery.", flush=True)
     wait_for(lambda: any(row["id"] == alert for row in api(port, "alerts/inbox")),
-             180 if dashboard_port else 10, "Approval did not publish the notice.")
+             600 if dashboard_port else 10, "Approval did not publish the notice within the review window.")
     print("APPROVED - published to the isolated inbox.", flush=True)
     stream.write(("WORKFLOW " + alert + "\n").encode())
     events = wait_for(lambda: next((row for row in api(port, "alerts/delivery")
@@ -176,7 +229,7 @@ def prepare(dashboard, reuse_dashboard_deps=False):
     def execute(address, stream):
         runtime = env.copy()
         runtime["SENTINEL_PUSH_REHEARSAL_TOKEN"] = address
-        with tempfile.TemporaryDirectory(prefix="ner-rehearsal-") as directory, contextlib.ExitStack() as stack:
+        with rehearsal_directory() as directory, contextlib.ExitStack() as stack:
             server = stack.enter_context(service([java, "-jar", str(jar),
                 "--spring.config.location=classpath:/application.properties",
                 "--spring.profiles.active=dev", "--server.address=127.0.0.1",
@@ -198,7 +251,7 @@ def prepare(dashboard, reuse_dashboard_deps=False):
                     "--hostname", "127.0.0.1", "--port", str(web_port)], env, directory, "dashboard"))
                 wait_for(lambda: socket_ready(web_port), 30, "Local dashboard did not start.", web)
             operation(port, stream, web_port)
-        print("Local rehearsal servers stopped. Normal app data and backend configuration unchanged.", flush=True)
+        print("Rehearsal finished. Normal app data and backend configuration unchanged.", flush=True)
     return execute
 
 

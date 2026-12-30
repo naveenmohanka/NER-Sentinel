@@ -78,7 +78,8 @@ python tools/device_push.py --serial SERIAL --send --workflow --dashboard
 
 The first runs the real HTTP report, review and alert actions automatically.
 The second opens the local dashboard and waits for you to verify the synthetic
-report and approve the pending notice. It builds the backend, and when requested
+report and approve the pending notice (up to ten minutes for each action). If
+the browser does not open automatically, use the printed loopback URL. It builds the backend, and when requested
 the dashboard, before starting the Android probe. If npm ci previously finished
 successfully in this worktree, add `--reuse-dashboard-deps` to avoid reinstalling
 those dependencies; the dashboard is still rebuilt for the new local server port. The backend uses a fresh
@@ -97,7 +98,8 @@ Android instrumentation checks the notification ID. After a brief inspection
 period the workflow cancels the notice and checks that it is absent from the
 isolated inbox and device notifications. Rehearsal-only prompts expire within
 three minutes even if the test is interrupted. The temporary local servers
-stop after the rehearsal.
+are stopped after the rehearsal. If Windows retains locked temporary files, the
+runner reports that separately without overwriting the workflow result.
 
 The Android app still uses its usual saved endpoint for its own inbox. This
 test exercises the actual server inbox via HTTP and confirms Android notification
