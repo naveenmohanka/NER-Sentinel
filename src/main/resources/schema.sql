@@ -22,3 +22,13 @@ CREATE TABLE IF NOT EXISTS report_reviews (
     reviewed_at BIGINT NOT NULL,
     PRIMARY KEY (report_id, revision)
 );
+
+CREATE TABLE IF NOT EXISTS road_clearances (
+    report_id VARCHAR(80) NOT NULL,
+    revision INTEGER NOT NULL,
+    reviewer VARCHAR(255) NOT NULL,
+    reason VARCHAR(500) NOT NULL,
+    cleared_at BIGINT NOT NULL,
+    PRIMARY KEY (report_id, revision),
+    FOREIGN KEY (report_id, revision) REFERENCES report_reviews(report_id, revision)
+);

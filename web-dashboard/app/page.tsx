@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { FieldReport } from "@/lib/sentinel-api";
 import Sidebar from "@/components/Sidebar";
@@ -21,7 +22,12 @@ export default function DashboardPage() {
 
         {/* Dashboard Canvas Area */}
         <main className="flex-1 p-3 md:p-8 space-y-6 overflow-y-auto">
-          {/* Live Risk & Connectivity Map */}
+          <Link className="flex items-center justify-between gap-4 rounded-xl bg-slate-900 px-5 py-4 text-white"
+            href="/roads">
+            <span><strong>Gangtok road planner</strong><span className="block text-sm text-slate-300">
+              Review reported closures and compare routes</span></span>
+            <span aria-hidden="true">→</span>
+          </Link>
           <LiveRiskMap located={located} />
 
           {/* Active Incidents Log Section */}

@@ -82,6 +82,8 @@ class ReportReviewIntegrationTest {
         assertEquals(200, send("", "reader", null).statusCode());
         for (String role : List.of("reader", "writer", "partial")) {
             assertEquals(403, send(path + "/reviews", role, null).statusCode());
+            assertEquals(403, send(path + "/clearances", role, null).statusCode());
+            assertEquals(403, send(path + "/clearances", role, decision("VERIFIED", 1)).statusCode());
             assertEquals(403, send(path + "/preview", role, null).statusCode());
             assertEquals(403, send(path + "/reviews", role, decision("VERIFIED", 0)).statusCode());
         }
@@ -116,6 +118,26 @@ class ReportReviewIntegrationTest {
             }
         }
         fail("Report missing from the queue");
+    }
+
+    @Test
+    void authenticatedRoadPlanningAndClearance() throws Exception {
+        var url = "http://localhost:" + port + "/api/v1/roads/plan?from=603492781&to=1430261902";
+        var req = HttpRequest.newBuilder(URI.create(url));
+        assertEquals(401, client.send(req.build(), HttpResponse.BodyHandlers.ofString()).statusCode());
+        req.header("Authorization", "Bearer reader");
+        assertEquals(200, client.send(req.build(), HttpResponse.BodyHandlers.ofString()).statusCode());
+        var newRoad = report.replace("LANDSLIDE", "ROAD_BLOCKED")
+            .replace(mapper.readTree(report).get("client_report_id").asString(), UUID.randomUUID().toString());
+        String id = "/" + json(send("", "writer", newRoad)).get("report_id").asString();
+        String release = "{\"expected_version\":1,\"reason\":\"Crew confirmed reopening\"}";
+        assertEquals(409, send(id + "/clearances", "both", release).statusCode());
+        assertEquals(200, send(id + "/reviews", "both", decision("VERIFIED", 0)).statusCode());
+        assertEquals(400, send(id + "/clearances", "both", release.replace("Crew confirmed reopening", " ")).statusCode());
+        var result = send(id + "/clearances", "both", release);
+        assertEquals(200, result.statusCode());
+        assertEquals("operator-1", json(result).get("reviewer").asString());
+        assertEquals(409, send(id + "/clearances", "both", release).statusCode());
     }
 
     @Test

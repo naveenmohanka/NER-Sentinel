@@ -28,9 +28,10 @@ public class SecurityConfig {
                 // Preserve the original 400/404/409 on internal error dispatch. Direct /error requests stay denied.
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/zones", "/api/v1/zones/*",
-                    "/api/v1/evidence/gangtok").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/reports").hasAuthority("SCOPE_reports.read")
-                .requestMatchers("/api/v1/reports/*/reviews", "/api/v1/reports/*/preview")
+                    "/api/v1/evidence/gangtok", "/api/v1/roads/network").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/reports", "/api/v1/roads/plan").hasAuthority("SCOPE_reports.read")
+                .requestMatchers("/api/v1/reports/*/reviews", "/api/v1/reports/*/preview",
+                    "/api/v1/reports/*/clearances")
                     .access(allOf(hasAuthority("SCOPE_reports.read"), hasAuthority("SCOPE_reports.review")))
                 .requestMatchers(HttpMethod.POST, "/api/v1/reports", "/api/v1/reports/upload")
                     .hasAuthority("SCOPE_reports.write")

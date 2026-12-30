@@ -85,3 +85,10 @@ See [ENVIRONMENT_AND_MODEL.md](ENVIRONMENT_AND_MODEL.md) for the Open-Meteo adap
 research model training and validation requirements. The current engine leaves
 operational hazard unassessed until a scientifically reviewed model and authoritative
 zone data are available. Experimental estimates never trigger alerts.
+
+## Road planning milestone
+
+The [Gangtok road planner](ROAD_PLANNING.md) calculates routes on a limited
+OSM graph and handles verified blockage reports and clearances. Check current
+road restrictions and the matching radius in the field. Authoritative road
+status, hazard penalties and verified shelter access remain outstanding.

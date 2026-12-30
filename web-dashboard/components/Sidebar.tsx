@@ -13,6 +13,7 @@ const navItems: NavItem[] = [
   { label: "Dashboard", icon: "dashboard", href: "/" },
   { label: "Live Situation", icon: "public", href: "/live-situation" },
   { label: "Risk Assessment", icon: "monitoring", href: "/risk-assessment" },
+  { label: "Road Planning", icon: "route", href: "/roads" },
   { label: "Report Hazard", icon: "report_problem", href: "/report-hazard" },
   { label: "Response Coordination", icon: "groups", href: "/response-coordination" },
   { label: "Alerts & Status", icon: "notifications_active", href: "/alerts-status" },

@@ -1,5 +1,6 @@
 package com.example.nersentinel.controller;
 
+import com.example.nersentinel.roads.RoadOperations;
 import com.example.nersentinel.repository.FieldReportRepository;
 import com.example.nersentinel.services.ImageStore;
 import com.example.nersentinel.services.ReportReviewService;
@@ -22,9 +23,11 @@ public class ReviewController {
     private final FieldReportRepository reports;
     private final ImageStore images;
     private final boolean local;
+    private final RoadOperations roads;
 
     public ReviewController(ReportReviewService reviews, FieldReportRepository reports,
-                            ImageStore images, Environment environment) {
+                            ImageStore images, Environment environment, RoadOperations roads) {
+        this.roads = roads;
         this.reviews = reviews;
         this.reports = reports;
         this.images = images;
@@ -41,6 +44,18 @@ public class ReviewController {
                            @AuthenticationPrincipal Jwt token) {
         String subject = token == null ? null : token.getSubject();
         return reviews.append(id, request, local ? "local-demo" : subject);
+    }
+
+    @GetMapping("/clearances")
+    public List<RoadOperations.Clearance> clearances(@PathVariable String id) {
+        return roads.clearances(id);
+    }
+
+    @PostMapping(value = "/clearances", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public RoadOperations.Clearance clear(@PathVariable String id, @RequestBody RoadOperations.Release input,
+                                          @AuthenticationPrincipal Jwt token) {
+        String subject = token == null ? null : token.getSubject();
+        return roads.clear(id, input, local ? "local-demo" : subject);
     }
 
     @GetMapping(value = "/preview", produces = MediaType.IMAGE_JPEG_VALUE)

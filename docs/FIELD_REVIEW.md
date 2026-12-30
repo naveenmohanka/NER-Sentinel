@@ -40,3 +40,10 @@ The server locks the report row, checks the current revision and appends one dec
 
 Run `mvn test` at the repository root and `npm ci` followed by `npm run build` in web-dashboard.
 The backend tests exercise the production filter chain with a test JWT decoder, concurrent writes, mandatory reasons, history, retries and preview decoding. H2 is used for automated tests. Repeat against staging PostgreSQL and a real identity provider before launch. Test photo orientation and a complete offline-to-online upload from a physical Android device.
+
+## Road clearance
+
+Reviewers can record a separate clearance for a verified road blockage.
+[Road planning](ROAD_PLANNING.md) explains how closures affect the graph,
+including the behaviour during a reopened review. Use rejection only when
+the original report was incorrect.
