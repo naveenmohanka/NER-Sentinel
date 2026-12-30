@@ -15,6 +15,16 @@ android {
         applicationId = "com.kiit.nersentinel"
         minSdk = 26
         targetSdk = 36
+        val fcmApp = providers.gradleProperty("FCM_APP_ID").orNull
+        val fcmKey = providers.gradleProperty("FCM_API_KEY").orNull
+        val fcmSender = providers.gradleProperty("FCM_SENDER_ID").orNull
+        val fcmProject = providers.gradleProperty("FCM_PROJECT_ID").orNull
+        if (listOf(fcmApp, fcmKey, fcmSender, fcmProject).all { !it.isNullOrBlank() }) {
+            resValue("string", "google_app_id", fcmApp!!)
+            resValue("string", "google_api_key", fcmKey!!)
+            resValue("string", "gcm_defaultSenderId", fcmSender!!)
+            resValue("string", "project_id", fcmProject!!)
+        }
         versionCode = 1
         versionName = "1.0"
         val endpoint = providers.gradleProperty("NER_API_BASE_URL").orElse("http://10.0.2.2:8080/").get()
@@ -41,12 +51,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        resValues = true
         buildConfig = true
         compose = true
     }
 }
 
 dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:33.12.0"))
+    implementation("com.google.firebase:firebase-messaging")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

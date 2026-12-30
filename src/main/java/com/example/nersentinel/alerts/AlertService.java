@@ -51,6 +51,11 @@ public class AlertService {
         Alert a = lock(id);
         db.update("UPDATE sentinel_alerts SET status = ? WHERE alert_id = ?", status, id);
         event(id, a.version + 1, status, actor, reason, System.currentTimeMillis());
+        if (status.equals("APPROVED") || (status.equals("CANCELLED") && a.status.equals("APPROVED"))) {
+            db.update("INSERT INTO alert_push_outbox (event_id, alert_id, revision, kind, expires_at, state) VALUES (?, ?, ?, ?, ?, 'READY')",
+                UUID.randomUUID().toString(), id, a.version + 1,
+                status.equals("APPROVED") ? "APPROVE" : "CANCEL", a.expires);
+        }
     }
 
     @Transactional

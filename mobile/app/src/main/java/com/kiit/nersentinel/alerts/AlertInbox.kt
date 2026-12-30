@@ -77,6 +77,7 @@ fun AlertInbox(onBack: () -> Unit) {
                 permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else notifications = true
         }) { Text(if (notifications) "Disable screen notifications" else "Enable screen notifications") }
+        PushControls()
         SessionControls()
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("en" to "English", "hi" to "Hindi", "ne" to "Nepali").forEach { (code, label) ->

@@ -1,6 +1,8 @@
 package com.kiit.nersentinel
 
 import android.os.Bundle
+import android.content.Intent
+import com.kiit.nersentinel.alerts.PushSubscription
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,9 +21,18 @@ import com.kiit.nersentinel.ui.theme.NERSentinelTheme
 import com.kiit.nersentinel.worker.SyncScheduler
 
 class MainActivity : ComponentActivity() {
+    private var openInbox by mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("open_alert_inbox", false)) openInbox = true
+    }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openInbox = intent.getBooleanExtra("open_alert_inbox", false)
+        PushSubscription.retry(applicationContext)
 
         SyncScheduler.schedule(applicationContext)
 
@@ -30,11 +41,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             NERSentinelTheme {
-                var inbox by rememberSaveable { mutableStateOf(false) }
-                BackHandler(enabled = inbox) { inbox = false }
-                if (inbox) AlertInbox { inbox = false }
+                BackHandler(enabled = openInbox) { openInbox = false }
+                if (openInbox) AlertInbox { openInbox = false }
                 else Column {
-                    OutlinedButton(onClick = { inbox = true }, modifier = androidx.compose.ui.Modifier.statusBarsPadding()) {
+                    OutlinedButton(onClick = { openInbox = true }, modifier = androidx.compose.ui.Modifier.statusBarsPadding()) {
                         Text("Alert inbox")
                     }
                     ReportIncidentScreen()

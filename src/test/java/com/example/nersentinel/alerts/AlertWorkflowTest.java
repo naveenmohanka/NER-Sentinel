@@ -17,6 +17,7 @@ class AlertWorkflowTest {
     @Autowired RiskEngineService reports;
     @Autowired ReportReviewService reviews;
     @Autowired AlertService alerts;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
 
     @Test
     void approvalAcknowledgementAndSourceReopen() {
@@ -39,12 +40,14 @@ class AlertWorkflowTest {
             new AlertService.Action("APPROVE", "Checked", 0), "officer"));
         alerts.act(id, new AlertService.Action("APPROVE", "Checked", 1), "officer");
         assertEquals(1, alerts.list(true).size());
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM alert_push_outbox WHERE alert_id = ? AND kind = 'APPROVE'", Integer.class, id));
         assertEquals(3, ((Map<?,?>) alerts.list(true).get(0).get("messages")).size());
         alerts.acknowledge(id, "citizen");
         alerts.acknowledge(id, "citizen");
         assertEquals(1, alerts.list(false).get(0).get("acknowledgements"));
         reviews.append(report, new ReportReviewService.Request("PENDING", "Recheck", 1), "reviewer");
         assertTrue(alerts.list(true).isEmpty());
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM alert_push_outbox WHERE alert_id = ? AND kind = 'CANCEL'", Integer.class, id));
         assertEquals(3, alerts.history(id).size());
         assertThrows(ResponseStatusException.class, () -> alerts.acknowledge(id, "citizen"));
     }
