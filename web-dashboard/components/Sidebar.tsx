@@ -23,7 +23,7 @@ export default function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-[260px] min-w-[260px] bg-[#131b2e] text-white flex flex-col justify-between h-screen sticky top-0 border-r border-[#263352] z-30 select-none">
+    <aside className="w-[260px] min-w-[260px] bg-[#131b2e] text-white flex flex-col justify-between h-screen overflow-y-auto sticky top-0 border-r border-[#263352] z-30 select-none">
       {/* Brand Header */}
       <div>
         <div className="px-5 pt-6 pb-5 flex items-center gap-3">
@@ -71,48 +71,15 @@ export default function Sidebar() {
         </nav>
       </div>
 
-      {/* Bottom Footer Section */}
-      <div className="px-3 pb-4 pt-3 border-t border-[#263352]/60 space-y-3">
-        {/* Operational Desk Box */}
-        <div className="bg-[#1c263e] rounded-lg p-3 border border-[#2d3a58]">
-          <h6 className="text-[10px] font-bold text-[#7c839b] uppercase tracking-wider mb-2">
-            Operational Desk
-          </h6>
-          <div className="space-y-1.5 font-mono text-[11px] text-[#b0bcd6]">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm text-[#7c839b]">
-                call
-              </span>
-              <span>1800 3456 145</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm text-[#7c839b]">
-                mail
-              </span>
-              <span className="truncate">ddma.gangtok@sikkim.gov.in</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Support & Logout */}
-        <div className="space-y-0.5">
-          <Link
-            href="#"
-            className="flex items-center gap-3 px-3 py-1.5 rounded-lg text-xs font-medium text-[#8f9bb3] hover:text-white hover:bg-white/10 transition-colors"
-          >
-            <span className="material-symbols-outlined text-base">help</span>
-            <span>Support</span>
-          </Link>
-          <Link
-            href="#"
-            className="flex items-center gap-3 px-3 py-1.5 rounded-lg text-xs font-medium text-[#8f9bb3] hover:text-white hover:bg-white/10 transition-colors"
-          >
-            <span className="material-symbols-outlined text-base">logout</span>
-            <span>Logout</span>
-          </Link>
-        </div>
+      <div className="m-3 rounded-lg border border-slate-700 bg-slate-800 p-4">
+        <p className="text-sm font-semibold">Prototype workspace</p>
+        <p className="mt-1 text-xs leading-5 text-slate-300">
+          This dashboard cannot dispatch responders. Refer to local authorities for official instructions.
+        </p>
+        <a href="https://www.sikkim.gov.in/" className="mt-3 inline-block text-xs text-teal-200 underline">
+          Government of Sikkim
+        </a>
       </div>
     </aside>
   );
 }
-
