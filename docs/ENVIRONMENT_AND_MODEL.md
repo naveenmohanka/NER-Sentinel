@@ -11,8 +11,8 @@ Values describe a point, and do not establish slope stability throughout a zone.
 The API returns the source, retrieval time and latest complete UTC hour. Missing
 intervals, failed elevation, cached or stale data cannot produce a model estimate.
 The previous snapshot remains visible with its status after a failed refresh.
-Requests run every 30 minutes by default. Zone geometry and baseline susceptibility
-remain illustrative. No official warning or operational risk classification is issued.
+Requests run every 30 minutes by default. Zone boundaries remain illustrative. Baseline susceptibility comes from the
+[NASA centre pixel](SIKKIM_EVIDENCE.md) on an ordinal scale of 1 to 5. No official warning or operational risk classification is issued.
 
 Local dev enables the feed. Production defaults to disabled. Set
 SENTINEL_ENVIRONMENT_ENABLED=true only where the Open-Meteo terms apply. The free
@@ -56,8 +56,8 @@ false negatives and local operational thresholds with domain experts.
 To try an independently reviewed artifact in research mode, set
 SENTINEL_MODEL_EXPERIMENTAL_ENABLED=true and SENTINEL_MODEL_PATH to the properties
 file, and enable the environmental feed. The API labels the output
-EXPERIMENTAL_MODEL. It does not authorize alerts. No trained model or real
-labelled dataset is bundled. The synthetic CI test verifies the pipeline only.
+EXPERIMENTAL_MODEL. It does not authorize alerts. No trained operational model or verified binary
+forecast dataset is bundled. The synthetic CI test verifies the pipeline only.
 
 ## Verification
 

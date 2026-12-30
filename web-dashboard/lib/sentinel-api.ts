@@ -6,6 +6,8 @@ export interface Zone {
   assessment_mode: string;
   experimental_probability: number | null;
   model_version: string | null;
+  baseline_susceptibility: number | null;
+  susceptibility_scale: string;
   susceptibility_source: string;
   environment: {
     source: string; status: string; retrieved_at: number | null; valid_hour: number | null;

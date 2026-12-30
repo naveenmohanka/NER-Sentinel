@@ -1,487 +1,133 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import TopNavbar from "@/components/TopNavbar";
-import dynamic from "next/dynamic";
+import { getApi } from "@/lib/sentinel-api";
+import Susceptibility, { type Grid } from "./Susceptibility";
 
-const SectorContextMap = dynamic(
-  () => import("@/components/SectorContextMap"),
-  { ssr: false, loading: () => <div className="p-8 text-center text-xs text-gray-500 font-mono">Loading 3D Sector Map...</div> }
-);
+type Run = {
+  day: string; run_utc: number; grid_lat: number; grid_lon: number;
+  total_mm: number; hourly_mm: number[]; url: string;
+};
+type Evidence = {
+  retrieved: string; grid: Grid; anchor: [number, number]; runs: Run[];
+  gsi: Record<string, string>; sources: Record<string, string>;
+  records: Array<{
+    event_day: string | null; published: string; approx_time_ist?: string;
+    place: string; summary: string; source_id: string;
+  }>;
+};
 
-export default function RiskAssessmentPage() {
-  const [isDispatched, setIsDispatched] = useState(false);
-
-  const handleDispatch = () => {
-    setIsDispatched(true);
-  };
-
-  return (
-    <div className="flex min-h-screen bg-[#f6f3f5] text-[#1b1b1d] antialiased">
-      {/* Left Navigation Sidebar */}
-      <Sidebar />
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-h-screen overflow-x-hidden">
-        {/* Top Header Bar */}
-        <TopNavbar title="Risk Assessment" />
-
-        {/* Risk Assessment Canvas */}
-        <main className="flex-1 p-6 md:p-8 space-y-4 max-w-[1400px] w-full mx-auto overflow-y-auto">
-          {/* Breadcrumb / Page Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              {/* Badges & Status Row */}
-              <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                <span className="text-xs font-bold font-mono bg-red-100 text-[#ba1a1a] px-2.5 py-1 rounded flex items-center gap-1">
-                  <span>🔴</span> PRIORITY 1
-                </span>
-                <span className="text-xs font-bold font-mono bg-[#515f74]/15 text-[#3a485c] px-2.5 py-1 rounded">
-                  HIGH RISK
-                </span>
-                <span className="text-xs font-bold text-[#ba1a1a] flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[16px]">
-                    trending_up
-                  </span>
-                  Risk Trend: INCREASING
-                </span>
-              </div>
-
-              {/* Title */}
-              <h2 className="text-2xl md:text-3xl font-bold text-[#1b1b1d] tracking-tight">
-                Ranipool Sector (Gangtok Basin, East Sikkim)
-              </h2>
-            </div>
-
-            {/* Last Updated */}
-            <div className="text-xs text-[#515f74] font-mono flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px]">
-                update
-              </span>
-              <span>Last Updated: 10:42 AM</span>
-            </div>
-          </div>
-
-          {/* Top Row: Map & Impact Assessment */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {/* Location Context Map */}
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-[#dcd9db] overflow-hidden flex flex-col shadow-sm min-h-[480px]">
-              <div className="p-3.5 border-b border-[#e2e8f0] bg-white flex justify-between items-center">
-                <h3 className="text-base font-bold text-[#1b1b1d]">
-                  Location Context
-                </h3>
-                <Link
-                  href="/"
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1"
-                >
-                  <span className="material-symbols-outlined text-[14px]">
-                    arrow_back
-                  </span>
-                  <span>View Global Map</span>
-                </Link>
-              </div>
-
-              <div className="relative flex-1 w-full overflow-hidden min-h-[460px]">
-                <SectorContextMap />
-              </div>
-            </div>
-
-            {/* Right Column: Impact Assessment & Weather-Linked Risk */}
-            <div className="flex flex-col gap-4">
-              {/* Impact Assessment Card */}
-              <div className="bg-white rounded-2xl border border-[#dcd9db] shadow-sm p-4 flex flex-col flex-1">
-                <h3 className="text-[11px] font-bold text-[#515f74] uppercase tracking-wider border-b border-gray-100 pb-2.5 mb-3">
-                  Impact Assessment
-                </h3>
-
-                <div className="flex-1 flex flex-col justify-between gap-4">
-                  {/* Top Stats Grid */}
-                  <div className="grid grid-cols-2 gap-4">
-                    {/* Population */}
-                    <div>
-                      <p className="text-[10px] font-bold text-[#515f74] uppercase tracking-wider mb-1">
-                        Population
-                      </p>
-                      <p className="text-base font-bold text-[#1b1b1d] flex items-center gap-1.5 mb-2">
-                        <span className="material-symbols-outlined text-[#515f74] text-[18px]">
-                          groups
-                        </span>
-                        1,240
-                      </p>
-                      <div className="space-y-1 text-xs text-[#515f74]">
-                        <p>
-                          Evacuation:{" "}
-                          <span className="text-[#ba1a1a] font-bold">70%</span>
-                        </p>
-                        <p>High-Risk: 840</p>
-                        <p>Vulnerable: 120</p>
-                      </div>
-                    </div>
-
-                    {/* Infrastructure */}
-                    <div>
-                      <p className="text-[10px] font-bold text-[#515f74] uppercase tracking-wider mb-1">
-                        Infrastructure
-                      </p>
-                      <p className="text-base font-bold text-[#1b1b1d] flex items-center gap-1.5 mb-2">
-                        <span className="material-symbols-outlined text-[#515f74] text-[18px]">
-                          add_road
-                        </span>
-                        Road+Bridge
-                      </p>
-                      <div className="space-y-1 text-xs text-[#515f74]">
-                        <p>Roads: 4 High-Risk</p>
-                        <p>
-                          Power:{" "}
-                          <span className="text-[#ba1a1a] font-bold">
-                            Critical
-                          </span>
-                        </p>
-                        <p>Bridges: 2 At Capacity</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Operational Risk */}
-                  <div className="pt-3 border-t border-gray-100">
-                    <p className="text-[10px] font-bold text-[#515f74] uppercase tracking-wider mb-2">
-                      Operational Risk
-                    </p>
-                    <div className="space-y-1.5 text-xs">
-                      <div className="flex justify-between items-center">
-                        <span className="text-[#45464d] font-medium">
-                          Damage Severity
-                        </span>
-                        <span className="font-bold text-[#ba1a1a]">
-                          7.2/10
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-[#45464d] font-medium">
-                          Logistics Disruption
-                        </span>
-                        <span className="font-bold text-[#ba1a1a]">High</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Weather-Linked Risk Card */}
-              <div className="bg-white rounded-2xl border border-[#dcd9db] shadow-sm p-4 flex flex-col">
-                <h4 className="text-[11px] font-bold text-[#515f74] uppercase tracking-wider mb-2.5">
-                  Weather-Linked Risk
-                </h4>
-                <div className="flex flex-col gap-2">
-                  <div className="flex justify-between items-end">
-                    <div>
-                      <p className="text-[10px] text-[#515f74] font-medium">
-                        Current
-                      </p>
-                      <p className="text-lg font-bold text-[#1b1b1d]">
-                        82<span className="text-xs font-normal">mm</span>
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[10px] text-[#515f74] font-medium">
-                        Forecast
-                      </p>
-                      <p className="text-lg font-bold text-[#ba1a1a]">
-                        105<span className="text-xs font-normal">mm</span>
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Progressive rainfall risk bars */}
-                  <div className="w-full h-7 bg-slate-100 flex items-end justify-between px-2 pb-1 rounded-lg">
-                    <div className="w-[14%] h-1 bg-[#515f74]/30 rounded-t" />
-                    <div className="w-[14%] h-2 bg-[#515f74]/50 rounded-t" />
-                    <div className="w-[14%] h-3 bg-[#515f74]/70 rounded-t" />
-                    <div className="w-[14%] h-4 bg-red-400 rounded-t" />
-                    <div className="w-[14%] h-5 bg-red-500 rounded-t" />
-                    <div className="w-[14%] h-6 bg-[#ba1a1a] rounded-t" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Middle Row: Decision Evidence / Logic Centerpiece */}
-          <div className="bg-white rounded-2xl border border-[#dcd9db] border-l-[5px] border-l-[#ba1a1a] shadow-sm p-4">
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-[#515f74] uppercase tracking-wider">
-                  Decision Logic &amp; Response Protocol
-                </h3>
-                <span className="text-[10px] font-mono font-bold text-[#76777d]">
-                  LOGIC ENGINE V4.2
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
-                {/* Risk Inputs */}
-                <div className="bg-[#f6f3f5] p-3.5 rounded-xl border border-[#e2e8f0] flex flex-col justify-center gap-2">
-                  <span className="text-[10px] font-bold text-[#515f74] uppercase tracking-wider">
-                    Risk Inputs
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    <span className="bg-white border border-gray-200 px-2 py-0.5 rounded text-[11px] font-medium text-[#1b1b1d] shadow-2xs">
-                      Rising Rainfall
-                    </span>
-                    <span className="bg-white border border-gray-200 px-2 py-0.5 rounded text-[11px] font-medium text-[#1b1b1d] shadow-2xs">
-                      Blocked Road
-                    </span>
-                    <span className="bg-white border border-gray-200 px-2 py-0.5 rounded text-[11px] font-medium text-[#1b1b1d] shadow-2xs">
-                      Ground Reports
-                    </span>
-                  </div>
-                </div>
-
-                {/* Priority Status */}
-                <div className="bg-red-500/5 p-3.5 rounded-xl border border-red-200 flex flex-col items-center justify-center gap-1.5 text-center">
-                  <span className="text-[10px] font-bold text-[#ba1a1a] uppercase tracking-wider">
-                    Priority Status
-                  </span>
-                  <div className="flex items-center gap-1.5 text-[#ba1a1a]">
-                    <span
-                      className="material-symbols-outlined text-[20px]"
-                      style={{ fontVariationSettings: "'FILL' 1" }}
-                    >
-                      priority_high
-                    </span>
-                    <span className="font-bold text-sm">
-                      Priority 1 (Immediate)
-                    </span>
-                  </div>
-                </div>
-
-                {/* Action Required */}
-                <div className="bg-[#131b2e] text-white p-3.5 rounded-xl flex flex-col items-center justify-center gap-1.5 text-center shadow-sm">
-                  <span className="text-[10px] font-bold text-white/70 uppercase tracking-wider">
-                    Action Required
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[20px] text-white">
-                      engineering
-                    </span>
-                    <span className="font-bold text-sm text-white">
-                      Deploy Teams &amp; Clear Debris
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Row: Ground Reports, Incident Timeline, Response Action */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-            {/* Recent Ground Reports */}
-            <div className="bg-white rounded-2xl border border-[#dcd9db] shadow-sm p-4 flex flex-col">
-              <h3 className="text-base font-bold text-[#1b1b1d] mb-4 flex items-center justify-between">
-                <span>Recent Ground Reports</span>
-                <span className="material-symbols-outlined text-[#515f74] text-[20px]">
-                  chat
-                </span>
-              </h3>
-
-              <ul className="space-y-3.5">
-                <li className="flex items-start gap-3">
-                  <span
-                    className="material-symbols-outlined text-[#ba1a1a] text-[20px] mt-0.5 shrink-0"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                  >
-                    water_drop
-                  </span>
-                  <div>
-                    <p className="text-sm text-[#1b1b1d] font-medium leading-snug">
-                      Submerged Road at Main Crossing
-                    </p>
-                    <p className="text-xs text-[#515f74] flex items-center gap-1 mt-1 font-medium">
-                      <span
-                        className="material-symbols-outlined text-[14px] text-teal-600"
-                        style={{ fontVariationSettings: "'FILL' 1" }}
-                      >
-                        verified
-                      </span>
-                      <span>Verified • 15 mins ago</span>
-                    </p>
-                  </div>
-                </li>
-
-                <li className="flex items-start gap-3 border-t border-gray-100 pt-3">
-                  <span
-                    className="material-symbols-outlined text-[#ba1a1a] text-[20px] mt-0.5 shrink-0"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                  >
-                    waves
-                  </span>
-                  <div>
-                    <p className="text-sm text-[#1b1b1d] font-medium leading-snug">
-                      Water level rising rapidly near school
-                    </p>
-                    <p className="text-xs text-[#515f74] flex items-center gap-1 mt-1 font-medium">
-                      <span
-                        className="material-symbols-outlined text-[14px] text-teal-600"
-                        style={{ fontVariationSettings: "'FILL' 1" }}
-                      >
-                        verified
-                      </span>
-                      <span>Verified • 22 mins ago</span>
-                    </p>
-                  </div>
-                </li>
-
-                <li className="flex items-start gap-3 border-t border-gray-100 pt-3">
-                  <span
-                    className="material-symbols-outlined text-[#ba1a1a] text-[20px] mt-0.5 shrink-0"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                  >
-                    block
-                  </span>
-                  <div>
-                    <p className="text-sm text-[#1b1b1d] font-medium leading-snug">
-                      Access bridge completely blocked by debris
-                    </p>
-                    <p className="text-xs text-[#515f74] flex items-center gap-1 mt-1 font-medium">
-                      <span
-                        className="material-symbols-outlined text-[14px] text-teal-600"
-                        style={{ fontVariationSettings: "'FILL' 1" }}
-                      >
-                        verified
-                      </span>
-                      <span>Verified • 45 mins ago</span>
-                    </p>
-                  </div>
-                </li>
-              </ul>
-            </div>
-
-            {/* Incident Timeline */}
-            <div className="bg-white rounded-2xl border border-[#dcd9db] shadow-sm p-4 flex flex-col h-full">
-              <h3 className="text-base font-bold text-[#1b1b1d] mb-4 flex items-center justify-between">
-                <span>Incident Timeline</span>
-                <span className="material-symbols-outlined text-[#515f74] text-[20px]">
-                  history
-                </span>
-              </h3>
-
-              <div className="relative border-l border-gray-200 ml-2 space-y-5 pb-2">
-                <div className="relative pl-5">
-                  <div className="absolute w-2.5 h-2.5 bg-white border-2 border-[#131b2e] rounded-full -left-[6px] top-1" />
-                  <p className="font-mono text-xs font-semibold text-[#515f74] mb-0.5">
-                    10:40 AM
-                  </p>
-                  <p className="text-xs text-[#1b1b1d] font-medium">
-                    Priority upgraded to P1 based on logic rules.
-                  </p>
-                </div>
-
-                <div className="relative pl-5">
-                  <div className="absolute w-2.5 h-2.5 bg-white border-2 border-gray-400 rounded-full -left-[6px] top-1" />
-                  <p className="font-mono text-xs text-[#515f74] mb-0.5">
-                    10:28 AM
-                  </p>
-                  <p className="text-xs text-[#45464d]">
-                    Ground report confirmed bridge blockage.
-                  </p>
-                </div>
-
-                <div className="relative pl-5">
-                  <div className="absolute w-2.5 h-2.5 bg-white border-2 border-gray-400 rounded-full -left-[6px] top-1" />
-                  <p className="font-mono text-xs text-[#515f74] mb-0.5">
-                    10:12 AM
-                  </p>
-                  <p className="text-xs text-[#45464d]">
-                    Automated weather alert triggered for Ranipool Basin sector.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Response Action Card */}
-            <div className="bg-white rounded-2xl border border-[#dcd9db] shadow-sm p-4 flex flex-col justify-between">
-              <div>
-                <h3 className="text-base font-bold text-[#1b1b1d] mb-3">
-                  Response Action
-                </h3>
-
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex justify-between items-center pb-2 border-b border-gray-100">
-                    <span className="text-[#515f74] font-medium">
-                      Current Status
-                    </span>
-                    <span
-                      className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
-                        isDispatched
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-gray-100 text-gray-800"
-                      }`}
-                    >
-                      {isDispatched ? "DISPATCHED" : "NOT DISPATCHED"}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center pb-2 border-b border-gray-100">
-                    <span className="text-[#515f74] font-medium">
-                      System Priority
-                    </span>
-                    <span className="text-[#ba1a1a] font-bold uppercase tracking-tight">
-                      P1 (CRITICAL)
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center pb-2 border-b border-gray-100">
-                    <span className="text-[#515f74] font-medium">
-                      Recommended
-                    </span>
-                    <span className="text-[#1b1b1d] font-semibold">
-                      Immediate Response
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="space-y-2 mt-4 pt-2">
-                <button
-                  type="button"
-                  onClick={handleDispatch}
-                  className={`w-full py-2.5 px-4 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-xs transition-colors ${
-                    isDispatched
-                      ? "bg-emerald-700 hover:bg-emerald-800 text-white"
-                      : "bg-[#131b2e] hover:bg-[#25324d] text-white"
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[18px]">
-                    {isDispatched ? "check_circle" : "send"}
-                  </span>
-                  <span>
-                    {isDispatched ? "Teams Dispatched" : "Dispatch Teams"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    alert(
-                      "Response Coordination will be available in the next module."
-                    );
-                  }}
-                  className="w-full bg-white hover:bg-gray-50 text-[#131b2e] font-bold text-xs py-2.5 px-4 rounded-lg border border-gray-300 uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[18px]">
-                    visibility
-                  </span>
-                  <span>View Coordination</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </main>
-      </div>
-    </div>
-  );
+function dateLabel(day: string) {
+  return new Date(day + "T00:00:00Z").toLocaleDateString("en-IN", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC"
+  });
 }
 
+function Archive({ data }: { data: Evidence }) {
+  const [index, setIndex] = useState(0);
+  const run = data.runs[index];
+  const records = data.records.filter(r => (r.event_day ?? r.published) === run.day);
+  const peak = Math.max(1, ...data.runs.flatMap(r => r.hourly_mm));
+  return <section className="rounded-2xl bg-white p-5 shadow-sm">
+    <h2 className="text-lg font-bold">District records &amp; weather archive</h2>
+    <p className="mt-1 text-sm text-slate-600">Choose a date. When the event date is unknown, entries appear under publication date.</p>
+    <label className="my-4 block text-sm font-medium">Reference date
+      <select className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2"
+        value={index} onChange={e => setIndex(Number(e.target.value))}>
+        {data.runs.map((r, i) => <option key={r.day} value={i}>{dateLabel(r.day)}
+          {data.records.some(item => item.event_day === r.day) ? " · event" : " · publication only"}
+        </option>)}
+      </select>
+    </label>
+    <div className="divide-y divide-slate-200" aria-live="polite">
+      {records.map(r => <article key={r.place + r.source_id} className="py-3">
+        <h3 className="font-bold">{r.place}</h3>
+        <p className="text-sm text-slate-600">{r.summary}</p>
+        <p className="mt-2 text-xs font-medium">
+          {r.event_day ? "Event · " + dateLabel(r.event_day) : "Event date unknown"}
+          {r.approx_time_ist && " around " + r.approx_time_ist + " IST"}{" · "}
+          <a href={data.sources[r.source_id]} className="text-teal-800 underline">DDMA release · {dateLabel(r.published)}</a>
+        </p>
+      </article>)}
+    </div>
+    <div className="mt-4 rounded-xl bg-slate-900 p-4 text-white">
+      <p className="text-xs font-semibold tracking-wider text-teal-200">ECMWF IFS · 24H MODEL PRECIPITATION</p>
+      <p className="mt-1 text-3xl font-bold tabular-nums">{run.total_mm.toFixed(1)} mm</p>
+      <p className="text-xs text-slate-300">Run initialized {new Date(run.run_utc * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC</p>
+      <div className="mt-4 flex h-24 items-end gap-1 border-b border-slate-400" aria-hidden="true">
+        {run.hourly_mm.map((mm, h) => <div key={h} className="flex-1 rounded-t-sm bg-teal-300"
+          title={h + ":30 IST start · " + mm + " mm"} style={{ height: (100 * mm / peak) + "%" }} />)}
+      </div>
+      <div className="mt-1 flex justify-between text-xs text-slate-300"><span>00:30 IST</span><span>12:30</span><span>00:30 +1 day</span></div>
+      <details className="mt-3 text-xs">
+        <summary className="cursor-pointer">Hourly amounts · scale 0–{peak} mm</summary>
+        <ul className="mt-2 grid grid-cols-2 gap-1 tabular-nums">
+          {run.hourly_mm.map((mm, h) => <li key={h}>{h}:30 IST · {mm} mm</li>)}
+        </ul>
+      </details>
+    </div>
+    <p className="mt-3 text-sm text-slate-600">
+      All dates use one Gangtok model grid point ({run.grid_lat}° N, {run.grid_lon}° E).
+      Totals include snow water equivalent. The archive includes hindcasts. Site measurements
+      and original forecast delivery times are unavailable.
+    </p>
+    <p className="mt-3 text-xs text-teal-800">
+      <a className="underline" href={run.url}>ECMWF via Open-Meteo · hourly source</a>
+      {" · "}<a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+    </p>
+  </section>;
+}
+
+function EvidenceView() {
+  const [data, setData] = useState<Evidence | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    let disposed = false;
+    const timer = setTimeout(() => controller.abort(), 15000);
+    getApi<Evidence>("/api/v1/evidence/gangtok", controller.signal).then(result => {
+      if (!result.runs?.length || !result.records?.length || !result.grid?.rows?.[0]?.length ||
+          !result.runs.every(r => r.hourly_mm?.length === 24)) throw new Error("Incomplete archive");
+      if (!disposed) setData(result);
+    }).catch(() => { if (!disposed) setFailed(true); }).finally(() => clearTimeout(timer));
+    return () => { disposed = true; clearTimeout(timer); controller.abort(); };
+  }, [attempt]);
+  if (failed) return <p role="alert">Archive unavailable. <button className="underline" onClick={() => {
+    setFailed(false); retry(n => n + 1);
+  }}>Try again</button></p>;
+  if (!data) return <p role="status">Loading Gangtok records…</p>;
+  return <>
+    <div>
+      <p className="text-sm font-semibold text-teal-800">SIKKIM · Snapshot {dateLabel(data.retrieved)}</p>
+      <h1 className="mt-1 text-3xl font-bold tracking-tight">Gangtok landslide records</h1>
+      <p className="mt-2">{data.records.length} entries from {Object.keys(data.sources).length} district releases.
+        Only {data.records.filter(r => r.event_day).length} entries have a documented event date.
+        Historical reference only. No current hazard assessment or dispatch.</p>
+    </div>
+    <div className="grid items-start gap-5 xl:grid-cols-2">
+      <Archive data={data} />
+      <Susceptibility grid={data.grid} anchor={data.anchor} />
+    </div>
+    <section className="rounded-2xl bg-white p-5 shadow-sm">
+      <h2 className="text-lg font-bold">Geological Survey of India · Sikkim corridor maps</h2>
+      <p className="mb-4 text-sm text-slate-600">These 1:10,000 susceptibility sheets open separately from the NASA grid.</p>
+      <div className="grid gap-3 md:grid-cols-2">
+        {Object.entries(data.gsi).map(([name, url]) =>
+          <a key={name} className="text-sm font-medium text-teal-800 underline" href={url}>{name} (PDF)</a>)}
+      </div>
+    </section>
+  </>;
+}
+
+export default function RiskAssessmentPage() {
+  return <div className="flex min-h-screen">
+    <div className="hidden md:block"><Sidebar /></div>
+    <div className="min-w-0 flex-1">
+      <TopNavbar title="Risk Assessment" />
+      <main className="mx-auto max-w-6xl space-y-5 p-4 md:p-8"><EvidenceView /></main>
+    </div>
+  </div>;
+}

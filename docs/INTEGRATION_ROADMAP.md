@@ -5,8 +5,9 @@
 Based on develop at 6cb16583 and the dashboard from feature/unified-command-dashboard.
 The draft connects the Android report queue, Spring API and dashboard map/report log.
 It adds JDBC persistence, idempotent submissions, sample polygon matching, restricted CORS,
-JWT authorization for production, and integration checks. The sample zones and scores remain
-illustrative. No scientific model, authoritative feed or real alert service is claimed.
+JWT authorization for production, and integration checks. Zone shapes remain illustrative. See the
+[Gangtok archive](SIKKIM_EVIDENCE.md) for the district records, static NASA grid,
+weather runs and Geological Survey of India sheets available under Risk Assessment.
 
 ## Run the integration locally
 
@@ -53,7 +54,7 @@ This draft does not rotate credentials or rewrite history.
 | 1 | Review security, rotate exposed credentials, verify database and identity configuration | No secrets in tracked files; unauthorized writes rejected |
 | 2 | Review Android Room migration, queued uploads, HTTP errors and media retention | Offline report survives restart, retry produces one server record |
 | 3 | Verify API contract and geographic assignment | JSON and multipart work; out-of-area reports remain unassigned |
-| 4 | Replace illustrative zones with authoritative susceptibility and road datasets | Source, version, CRS and timestamps visible |
+| 4 | Validate local boundaries and obtain georeferenced corridor and road layers | Source, version, CRS and timestamps visible |
 | 5 | Integrate timestamped rainfall and optional soil/satellite observations | Missing/stale inputs visible; provider failures tested |
 | 6 | Train and validate a landslide model on labelled historical data | Spatial/temporal holdouts, precision, recall, PR-AUC and ROC-AUC documented |
 | 7 | Separate hazard, evidence confidence and response priority | Verified observations and exposure inform review; report count alone does not change hazard |
@@ -64,10 +65,10 @@ This draft does not rotate credentials or rewrite history.
 
 ## Known limitations
 
-The dashboard has prototype pages for response, risk and alerts. Alert dispatch is
-disabled. The map and report log read the API, but sample polygons and scores are
-not operational forecasts. The standalone root GIS page still uses sample data.
-The model requires appropriate labelled data and domain validation. Live feeds,
+Response and alerts still contain sample data. Alert dispatch is disabled.
+Risk Assessment displays historical evidence. The map and report log read the API.
+Zone geometry and field reports require verification. The standalone root GIS page still uses sample data.
+The model requires appropriate labelled data and domain validation. Local sensor feeds,
 SMS/IVR, routing and mesh relay require further work and external access. Device tests,
 staging deployment and production security review remain outstanding.
 

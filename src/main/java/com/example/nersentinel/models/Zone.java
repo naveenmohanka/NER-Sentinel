@@ -6,7 +6,7 @@ import java.util.Map;
 
 public class Zone {
     private String zone_id;
-    private double baseline_susceptibility;
+    private Integer baseline_susceptibility;
     private Double rainfall_risk;
     private Double hazard_risk;
     private int community_reports;
@@ -21,7 +21,7 @@ public class Zone {
     private String assessment_mode = "UNASSESSED";
     private Double experimental_probability;
     private String model_version;
-    private String susceptibility_source = "ILLUSTRATIVE";
+
 
     public EnvironmentalSnapshot getEnvironment() { return environment; }
     public void setEnvironment(EnvironmentalSnapshot value) { environment = value; }
@@ -31,12 +31,15 @@ public class Zone {
     public void setExperimental_probability(Double value) { experimental_probability = value; }
     public String getModel_version() { return model_version; }
     public void setModel_version(String value) { model_version = value; }
-    public String getSusceptibility_source() { return susceptibility_source; }
+    public String getSusceptibility_source() {
+        return baseline_susceptibility == null ? "UNAVAILABLE" : "NASA_GSFC_GLOBAL_2017";
+    }
+    public String getSusceptibility_scale() { return "CENTRE_PIXEL_ORDINAL_1_TO_5"; }
 
     public Zone() {
     }
 
-    public Zone(String zone_id, double baseline_susceptibility, double rainfall_risk, double hazard_risk,
+    public Zone(String zone_id, Integer baseline_susceptibility, Double rainfall_risk, Double hazard_risk,
                 int community_reports, int evidence_confidence, String operational_priority,
                 Map<String, Double> center, List<Map<String, Double>> polygon, List<String> reasoning, long updated_at) {
         this.zone_id = zone_id;
@@ -60,11 +63,11 @@ public class Zone {
         this.zone_id = zone_id;
     }
 
-    public double getBaseline_susceptibility() {
+    public Integer getBaseline_susceptibility() {
         return baseline_susceptibility;
     }
 
-    public void setBaseline_susceptibility(double baseline_susceptibility) {
+    public void setBaseline_susceptibility(Integer baseline_susceptibility) {
         this.baseline_susceptibility = baseline_susceptibility;
     }
 

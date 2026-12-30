@@ -2,6 +2,7 @@ package com.example.nersentinel.services;
 
 import com.example.nersentinel.models.ReportRequest;
 import com.example.nersentinel.environment.EnvironmentalService;
+import com.example.nersentinel.environment.RegionalEvidence;
 import com.example.nersentinel.modeling.ExperimentalModel;
 import com.example.nersentinel.models.Zone;
 import com.example.nersentinel.repository.FieldReportRepository;
@@ -19,20 +20,23 @@ public class RiskEngineService {
 
     private final EnvironmentalService environment;
     private final ExperimentalModel model;
+    private final RegionalEvidence evidence;
 
-    public RiskEngineService(FieldReportRepository reports, EnvironmentalService environment, ExperimentalModel model) {
+    public RiskEngineService(FieldReportRepository reports, EnvironmentalService environment,
+                             ExperimentalModel model, RegionalEvidence evidence) {
+        this.evidence = evidence;
         this.reports = reports;
         this.environment = environment;
         this.model = model;
         // Illustrative rectangles for the Gangtok demonstration only.
-        addZone("ZONE-A", 27.3314, 88.6138, 70, 80, 27.320, 27.340, 88.600, 88.625);
-        addZone("ZONE-B", 27.3250, 88.5940, 55, 60, 27.315, 27.335, 88.585, 88.599);
-        addZone("ZONE-C", 27.3100, 88.5900, 30, 40, 27.300, 27.314, 88.580, 88.599);
+        addZone("ZONE-A", 27.3314, 88.6138, 27.320, 27.340, 88.600, 88.625);
+        addZone("ZONE-B", 27.3250, 88.5940, 27.315, 27.335, 88.585, 88.599);
+        addZone("ZONE-C", 27.3100, 88.5900, 27.300, 27.314, 88.580, 88.599);
     }
 
-    private void addZone(String id, double lat, double lng, double baseline, double rain,
+    private void addZone(String id, double lat, double lng,
                          double south, double north, double west, double east) {
-        Zone zone = new Zone(id, baseline, rain, 0, 0, 0, "LOW",
+        Zone zone = new Zone(id, evidence.rank(lat, lng), null, null, 0, 0, "UNASSESSED",
             Map.of("lat", lat, "lng", lng),
             List.of(Map.of("lat", south, "lng", west), Map.of("lat", south, "lng", east),
                     Map.of("lat", north, "lng", east), Map.of("lat", north, "lng", west)),
@@ -83,7 +87,9 @@ public class RiskEngineService {
         zone.setExperimental_probability(prediction.isPresent() ? prediction.getAsDouble() : null);
         zone.setModel_version(prediction.isPresent() ? model.version() : null);
         zone.setAssessment_mode(prediction.isPresent() ? "EXPERIMENTAL_MODEL" : "UNASSESSED");
-        zone.setReasoning(List.of("Baseline susceptibility is illustrative",
+        zone.setReasoning(List.of(zone.getBaseline_susceptibility() == null
+            ? "No susceptibility data at centre"
+            : "NASA global susceptibility at centre (1-5): " + zone.getBaseline_susceptibility(),
             "Environmental status: " + snapshot.status(),
             "Field reports awaiting verification: " + count,
             "No operational hazard classification or automatic warning"));

@@ -23,7 +23,8 @@ public class SecurityConfig {
         return http.cors(cors -> {}).csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/api/v1/zones", "/api/v1/zones/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/zones", "/api/v1/zones/*",
+                    "/api/v1/evidence/gangtok").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/reports").hasAuthority("SCOPE_reports.read")
                 .requestMatchers(HttpMethod.POST, "/api/v1/reports", "/api/v1/reports/upload")
                     .hasAuthority("SCOPE_reports.write")

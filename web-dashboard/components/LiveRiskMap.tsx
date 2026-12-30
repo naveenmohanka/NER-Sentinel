@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Map as LibreMap, GeoJSONSource } from "maplibre-gl";
 import type { Feature, FeatureCollection, Polygon } from "geojson";
@@ -101,6 +102,9 @@ export default function LiveRiskMap() {
     <div className="grid gap-3 md:grid-cols-3">
       {zones.map(z => <div key={z.zone_id} className="rounded border p-3 space-y-1">
         <strong>{z.zone_id}</strong> · {z.assessment_mode}
+        <p>Static susceptibility at centre · {z.susceptibility_source === "NASA_GSFC_GLOBAL_2017" &&
+          z.susceptibility_scale === "CENTRE_PIXEL_ORDINAL_1_TO_5" && z.baseline_susceptibility != null
+          ? z.baseline_susceptibility + "/5 (NASA GSFC)" : "Unavailable"}</p>
         <p>Feed status · {z.environment?.status || "UNAVAILABLE"}</p>
         <p>Past 24h · {z.environment?.liquid_24h_mm?.toFixed(1) ?? "—"} mm</p>
         <p>Past 72h · {z.environment?.liquid_72h_mm?.toFixed(1) ?? "—"} mm</p>
@@ -112,6 +116,9 @@ export default function LiveRiskMap() {
           : (100 * z.experimental_probability).toFixed(1) + "% · " + z.model_version}</p>
       </div>)}
     </div>
+    <Link className="inline-block font-semibold text-teal-800 underline" href="/risk-assessment">
+      Explore the Gangtok grid and district records →
+    </Link>
     <p className="text-xs">
       Weather by <a className="underline" href="https://open-meteo.com/">Open-Meteo</a>.
       Elevation by <a className="underline" href="https://open-meteo.com/en/docs/elevation-api">Copernicus DEM via Open-Meteo</a>.
