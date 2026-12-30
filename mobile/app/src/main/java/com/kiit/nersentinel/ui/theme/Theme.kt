@@ -12,12 +12,12 @@ private val daylight = lightColorScheme(
     secondaryContainer = Color(0xFFE6F1EF), onSecondaryContainer = Color(0xFF184A45),
     tertiary = Color(0xFF8B4900), tertiaryContainer = Color(0xFFFFEED1),
     onTertiaryContainer = Color(0xFF804200),
-    background = Color(0xFFF4F7F6), onBackground = Color(0xFF102D31),
-    surface = Color.White, onSurface = Color(0xFF102D31),
+    background = Color(0xFFEDF3F7), onBackground = Color(0xFF102D40),
+    surface = Color.White, onSurface = Color(0xFF102D40),
     surfaceVariant = Color(0xFFEAF0EF), onSurfaceVariant = Color(0xFF526769),
     surfaceContainer = Color(0xFFECF2F0), surfaceContainerHigh = Color(0xFFF6FAF9),
     surfaceContainerHighest = Color(0xFFE5EDEB),
-    outlineVariant = Color(0xFFDCE6E3), outline = Color(0xFF637977),
+    outlineVariant = Color(0xFFC8D8E0), outline = Color(0xFF526B78),
     error = Color(0xFFB52228), errorContainer = Color(0xFFFFE9E6),
     onErrorContainer = Color(0xFF9C1822)
 )
