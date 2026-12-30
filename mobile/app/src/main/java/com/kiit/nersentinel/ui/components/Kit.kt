@@ -57,12 +57,29 @@ fun Heading(title: String, action: String? = null, onAction: () -> Unit = {}) {
 }
 
 @Composable
-fun PageHeader(title: String, onBack: () -> Unit, action: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = null, action: @Composable () -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().background(Color(0xFF123D42))) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CircleAction(Mark.Back, "Go back", onBack)
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color.White, style = type.headlineSmall)
+                if (subtitle != null) Text(subtitle, color = Color(0xFFB7DEDA), style = type.bodySmall)
+            }
+            action()
+        }
+    }
+}
+
+@Composable
+fun SectionTitle(icon: Mark, title: String, detail: String) {
+    Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        CircleAction(Mark.Back, "Go back", onBack)
-        Text(title, Modifier.weight(1f).semantics { heading() }, style = type.headlineSmall)
-        action()
+        IconTile(icon)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = type.titleMedium)
+            Hint(detail)
+        }
     }
 }
 
