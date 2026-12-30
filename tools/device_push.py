@@ -12,6 +12,7 @@ import socket
 import subprocess as sp
 import sys
 import time
+import tempfile
 
 PROJECT = "ner-sentinel-pilot-test"
 PACKAGE = "com.kiit.nersentinel"
@@ -82,25 +83,27 @@ def request(auth, message, validate):
         raise Stop(f"FCM HTTP {status}. {hint}")
 
 
-def line(stream):
+def line(stream, stage="response"):
     data = stream.readline(8192)
     if not data.endswith(b"\n"):
-        raise Stop("Device probe disconnected or returned an invalid result.")
+        raise Stop(f"Device probe disconnected during {stage}.")
     return data.decode("ascii").strip()
 
 
 def exchange(stream, session, auth, live, workflow=None):
     stream.write((session[:32] + "\n").encode())
-    if not secrets.compare_digest(line(stream), "READY " + session[32:]):
+    if not secrets.compare_digest(line(stream, "handshake"), "READY " + session[32:]):
         raise Stop("Device handshake failed.")
     stream.write((PROJECT + "\n").encode())
-    registration = line(stream)
+    print("DEVICE LINK READY - checking Firebase registration.", flush=True)
+    registration = line(stream, "Firebase registration")
     if registration in ERRORS:
         raise Stop(ERRORS[registration])
     match = re.fullmatch(r"DEVICE ([0-9a-f-]{36}) (\d{13}) ([A-Za-z0-9_:.=-]{20,4096})", registration)
     if not match:
         raise Stop("Unexpected device response. No send attempted.")
     alert_id, device_time, address = match.groups()
+    print("REGISTERED - validating FCM request.", flush=True)
     message = {
         "token": address,
         "android": {"ttl": "90s", "priority": "normal", "restricted_package_name": PACKAGE},
@@ -123,8 +126,59 @@ def exchange(stream, session, auth, live, workflow=None):
     print("POSTED - Android reported the matching NER Sentinel notification.", flush=True)
 
 
+def instrument_command(adb, session, transport):
+    return [*adb, "shell", "am", "instrument", "-w", "-r", "-e", "class",
+        PACKAGE + ".DevicePushProbe", "-e", "probeSession", session, *transport,
+        PACKAGE + ".test/androidx.test.runner.AndroidJUnitRunner"]
+
+
+def diagnostic(log):
+    log.seek(0)
+    output = log.read().decode("utf-8", errors="replace")
+    stages = re.findall(r"probeStage=(STARTED|HANDSHAKE_REJECTED|HANDSHAKE_OK|REGISTRATION_REQUEST|REGISTERED)\b", output)
+    errors = [name for name in ("SecurityException", "SocketTimeoutException", "ConnectException", "IOException",
+              "IllegalStateException", "AssertionError", "Process crashed", "INSTRUMENTATION_FAILED")
+              if name in output]
+    print("Probe diagnostics:", "stage=" + (stages[-1] if stages else "not reported"),
+          "failure=" + (", ".join(errors) if errors else "no classified exception"), flush=True)
+
+
+@contextlib.contextmanager
+def instrumentation(adb, session, transport):
+    # Capture runner status without writing or displaying arbitrary exception text.
+    with tempfile.TemporaryFile() as log:
+        process = sp.Popen(instrument_command(adb, session, transport), stdout=log, stderr=sp.STDOUT)
+        try:
+            yield process
+        except BaseException:
+            if process.poll() is None:
+                try:
+                    process.wait(timeout=3)
+                except sp.TimeoutExpired:
+                    pass
+            diagnostic(log)
+            raise
+        finally:
+            try:
+                process.wait(timeout=10)
+            except sp.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+
 def probe(adb, auth, live, workflow=None):
+    # The private adb channel avoids USB reverse socket interruptions.
     session = secrets.token_hex(32)
+    capability = sp.run([*adb, "shell", "run-as", PACKAGE, "pwd"], capture_output=True, timeout=15)
+    if capability.returncode == 0:
+        from probe_transport import PrivateProbe
+        print("Using the authorized device's private debug channel.", flush=True)
+        with PrivateProbe(adb, PACKAGE, session) as stream:
+            with instrumentation(adb, session, ["-e", "probeTransport", "private-files"]) as process:
+                stream.process = process
+                exchange(stream, session, auth, live, workflow)
+        return
+    print("Private debug channel unavailable; using ADB reverse.", flush=True)
     with socket.socket() as server:
         server.bind(("127.0.0.1", 0))
         server.listen(1)
@@ -133,31 +187,21 @@ def probe(adb, auth, live, workflow=None):
         port = run([*adb, "reverse", "tcp:0", local], "ADB reverse failed. Reconnect the device.")
         if not port.isdigit() or not 0 < int(port) <= 65535:
             raise Stop("ADB did not return a port. Check Android SDK platform-tools.")
-        process = None
         try:
-            cmd = [*adb, "shell", "am", "instrument", "-w", "-e", "class",
-                   PACKAGE + ".DevicePushProbe", "-e", "probeSession", session,
-                   "-e", "probePort", port, PACKAGE + ".test/androidx.test.runner.AndroidJUnitRunner"]
-            process = sp.Popen(cmd, stdout=sp.DEVNULL, stderr=sp.DEVNULL)
-            deadline = time.monotonic() + 40
-            while time.monotonic() < deadline and process.poll() is None:
-                try:
-                    peer, _ = server.accept()
-                except socket.timeout:
-                    continue
-                with peer, peer.makefile("rwb", buffering=0) as stream:
-                    peer.settimeout(75)
-                    exchange(stream, session, auth, live, workflow)
-                break
-            else:
-                raise Stop("Probe did not start. Check the installed debug build and signing key.")
+            with instrumentation(adb, session, ["-e", "probePort", port]) as process:
+                deadline = time.monotonic() + 40
+                while time.monotonic() < deadline and process.poll() is None:
+                    try:
+                        peer, _ = server.accept()
+                    except socket.timeout:
+                        continue
+                    with peer, peer.makefile("rwb", buffering=0) as stream:
+                        peer.settimeout(75)
+                        exchange(stream, session, auth, live, workflow)
+                    break
+                else:
+                    raise Stop("Probe did not start. Check the installed debug build and signing key.")
         finally:
-            if process:
-                try:
-                    process.wait(timeout=12)
-                except sp.TimeoutExpired:
-                    process.kill()
-                    process.wait()
             result = sp.run([*adb, "reverse", "--remove", "tcp:" + port], capture_output=True, timeout=10)
             if result.returncode:
                 print("Check the temporary ADB reverse mapping after reconnecting.")
@@ -168,8 +212,11 @@ def main():
     parser.add_argument("--serial", required=True, help="Exact serial from adb devices")
     parser.add_argument("--workflow", action="store_true", help="Run isolated server review and FCM delivery")
     parser.add_argument("--dashboard", action="store_true", help="Review and approve in local dashboard during workflow")
+    parser.add_argument("--reuse-dashboard-deps", action="store_true", help="Reuse dependencies from a successful npm ci")
     parser.add_argument("--send", action="store_true", help="Deliver one message after validation")
     args = parser.parse_args()
+    if args.reuse_dashboard_deps and not args.dashboard:
+        parser.error("--reuse-dashboard-deps requires --dashboard.")
     if (args.workflow and not args.send) or (args.dashboard and not args.workflow):
         parser.error("Workflow requires --send, dashboard requires --workflow.")
     if not re.fullmatch(r"[A-Za-z0-9_.:-]+", args.serial):
@@ -190,10 +237,10 @@ def main():
     print("Finish any open draft before running instrumentation. The app process will restart.")
     apk = build_test()
     workflow = None
+    sys.modules.setdefault("device_push", sys.modules[__name__])
     if args.workflow:
-        sys.modules.setdefault("device_push", sys.modules[__name__])
         from pilot_rehearsal import prepare
-        workflow = prepare(args.dashboard)
+        workflow = prepare(args.dashboard, args.reuse_dashboard_deps)
     auth = run([gcloud, "auth", "application-default", "print-access-token"],
                "ADC unavailable. Check gcloud auth application-default login.", 60)
     if not auth or any(char.isspace() for char in auth):

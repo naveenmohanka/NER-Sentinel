@@ -46,9 +46,12 @@ one short-lived data message for that installation. The tool builds and installs
 the companion test APK `com.kiit.nersentinel.test` and leaves it installed for
 reuse. It does not install the main app, change the subscription, create a database
 notice or send to the pilot topic. The test APK asks the SDK for the current device
-address, which goes through a temporary ADB loopback connection to the local tool.
-The Google access token stays on the computer. Neither value is printed or saved
-by the tool. Use a trusted machine and USB connection.
+address, which the local tool reads through a temporary private, non-backed-up
+app directory using authorized USB debugging. If Android disallows run-as for
+the debug package, the tool falls back to an ADB loopback connection. Each reply
+is consumed and removed; the test directory is removed when the connection ends.
+The Google access token stays on the computer. Neither value is printed or saved on the computer
+by the tool. The runner reports only predetermined stages and failure classes. Use a trusted machine and USB connection.
 
 - VALIDATED means Firebase accepted a dry run.
 - ACCEPTED means Firebase accepted a send request.
@@ -76,7 +79,9 @@ python tools/device_push.py --serial SERIAL --send --workflow --dashboard
 The first runs the real HTTP report, review and alert actions automatically.
 The second opens the local dashboard and waits for you to verify the synthetic
 report and approve the pending notice. It builds the backend, and when requested
-the dashboard, before starting the Android probe. The backend uses a fresh
+the dashboard, before starting the Android probe. If npm ci previously finished
+successfully in this worktree, add `--reuse-dashboard-deps` to avoid reinstalling
+those dependencies; the dashboard is still rebuilt for the new local server port. The backend uses a fresh
 in-memory H2 database, a temporary upload directory and a loopback address.
 It disables live environment/model calls. A valid device target and these
 isolation settings are mandatory for rehearsal mode. The sender never falls back

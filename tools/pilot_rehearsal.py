@@ -145,7 +145,7 @@ def operation(port, stream, dashboard_port=None):
     print("PASS - report, review, publication, worker send, device notification and cancellation.", flush=True)
 
 
-def prepare(dashboard):
+def prepare(dashboard, reuse_dashboard_deps=False):
     env = local_env()
     java = (Path(env.get("JAVA_HOME", "")) / "bin" / ("java.exe" if os.name == "nt" else "java"))
     java = str(java.resolve()) if java.is_file() else shutil.which("java")
@@ -166,7 +166,10 @@ def prepare(dashboard):
         print("Building the local dashboard...", flush=True)
         env["NEXT_PUBLIC_API_BASE_URL"] = f"http://127.0.0.1:{port}"
         npm = shutil.which("npm")
-        for args in (["ci"], ["run", "build"]):
+        if reuse_dashboard_deps and not (WEB / "node_modules/next/dist/bin/next").is_file():
+            raise Stop("Existing dashboard dependencies not found. Omit --reuse-dashboard-deps.")
+        commands = (["run", "build"],) if reuse_dashboard_deps else (["ci"], ["run", "build"])
+        for args in commands:
             if sp.run([npm, *args], cwd=WEB, env=env).returncode:
                 raise Stop("Dashboard build failed. Run without --dashboard to test the APIs.")
 
