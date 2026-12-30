@@ -76,3 +76,10 @@ staging deployment and production security review remain outstanding.
 Review this draft against develop before merging. Ask the Android, backend and GIS/
 dashboard owners to review their respective contracts. Run the integration workflow
 and resolve failures before release. No deployment or merge is performed by this draft.
+
+## Environmental and model milestone
+
+See [ENVIRONMENT_AND_MODEL.md](ENVIRONMENT_AND_MODEL.md) for the Open-Meteo adapter,
+research model training and validation requirements. The current engine leaves
+operational hazard unassessed until a scientifically reviewed model and authoritative
+zone data are available. Experimental estimates never trigger alerts.

@@ -2,7 +2,16 @@ export interface Zone {
   zone_id: string;
   center: { lat: number; lng: number };
   polygon: { lat: number; lng: number }[];
-  hazard_risk: number;
+  hazard_risk: number | null;
+  assessment_mode: string;
+  experimental_probability: number | null;
+  model_version: string | null;
+  susceptibility_source: string;
+  environment: {
+    source: string; status: string; retrieved_at: number | null; valid_hour: number | null;
+    liquid_24h_mm: number | null; liquid_72h_mm: number | null;
+    forecast_liquid_24h_mm: number | null; elevation_m: number | null;
+  };
   operational_priority: string;
   community_reports: number;
   reasoning: string[];

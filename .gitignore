@@ -36,3 +36,9 @@ build/
 
 # Local runtime data
 /data/
+
+# Local research data and generated Python files
+__pycache__/
+*.pyc
+/ml/data/
+/ml/artifacts/

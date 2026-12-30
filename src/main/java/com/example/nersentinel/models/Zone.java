@@ -1,13 +1,14 @@
 package com.example.nersentinel.models;
 
+import com.example.nersentinel.environment.EnvironmentalSnapshot;
 import java.util.List;
 import java.util.Map;
 
 public class Zone {
     private String zone_id;
     private double baseline_susceptibility;
-    private double rainfall_risk;
-    private double hazard_risk;
+    private Double rainfall_risk;
+    private Double hazard_risk;
     private int community_reports;
     private int evidence_confidence;
     private String operational_priority;
@@ -15,6 +16,22 @@ public class Zone {
     private List<Map<String, Double>> polygon;
     private List<String> reasoning;
     private long updated_at;
+
+    private EnvironmentalSnapshot environment;
+    private String assessment_mode = "UNASSESSED";
+    private Double experimental_probability;
+    private String model_version;
+    private String susceptibility_source = "ILLUSTRATIVE";
+
+    public EnvironmentalSnapshot getEnvironment() { return environment; }
+    public void setEnvironment(EnvironmentalSnapshot value) { environment = value; }
+    public String getAssessment_mode() { return assessment_mode; }
+    public void setAssessment_mode(String value) { assessment_mode = value; }
+    public Double getExperimental_probability() { return experimental_probability; }
+    public void setExperimental_probability(Double value) { experimental_probability = value; }
+    public String getModel_version() { return model_version; }
+    public void setModel_version(String value) { model_version = value; }
+    public String getSusceptibility_source() { return susceptibility_source; }
 
     public Zone() {
     }
@@ -51,19 +68,19 @@ public class Zone {
         this.baseline_susceptibility = baseline_susceptibility;
     }
 
-    public double getRainfall_risk() {
+    public Double getRainfall_risk() {
         return rainfall_risk;
     }
 
-    public void setRainfall_risk(double rainfall_risk) {
+    public void setRainfall_risk(Double rainfall_risk) {
         this.rainfall_risk = rainfall_risk;
     }
 
-    public double getHazard_risk() {
+    public Double getHazard_risk() {
         return hazard_risk;
     }
 
-    public void setHazard_risk(double hazard_risk) {
+    public void setHazard_risk(Double hazard_risk) {
         this.hazard_risk = hazard_risk;
     }
 

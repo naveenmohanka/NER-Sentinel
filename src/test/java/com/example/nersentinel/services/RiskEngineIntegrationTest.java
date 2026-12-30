@@ -57,9 +57,13 @@ class RiskEngineIntegrationTest {
     }
 
     @Test
-    void reportCountDoesNotChangeHazardScore() {
-        double before = engine.getZoneById("ZONE-A").getHazard_risk();
+    void reportsDoNotCreateAnUnvalidatedHazardScore() {
+        assertNull(engine.getZoneById("ZONE-A").getHazard_risk());
         engine.processReport(report(27.3314, 88.6138), null);
-        assertEquals(before, engine.getZoneById("ZONE-A").getHazard_risk());
+        var zone = engine.getZoneById("ZONE-A");
+        assertNull(zone.getHazard_risk());
+        assertNull(zone.getExperimental_probability());
+        assertEquals("UNASSESSED", zone.getOperational_priority());
+        assertEquals(1, zone.getCommunity_reports());
     }
 }

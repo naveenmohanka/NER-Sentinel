@@ -1,6 +1,8 @@
 package com.example.nersentinel.services;
 
 import com.example.nersentinel.models.ReportRequest;
+import com.example.nersentinel.environment.EnvironmentalService;
+import com.example.nersentinel.modeling.ExperimentalModel;
 import com.example.nersentinel.models.Zone;
 import com.example.nersentinel.repository.FieldReportRepository;
 import org.springframework.dao.DuplicateKeyException;
@@ -15,8 +17,13 @@ public class RiskEngineService {
     private final FieldReportRepository reports;
     private final Map<String, Zone> zones = new LinkedHashMap<>();
 
-    public RiskEngineService(FieldReportRepository reports) {
+    private final EnvironmentalService environment;
+    private final ExperimentalModel model;
+
+    public RiskEngineService(FieldReportRepository reports, EnvironmentalService environment, ExperimentalModel model) {
         this.reports = reports;
+        this.environment = environment;
+        this.model = model;
         // Illustrative rectangles for the Gangtok demonstration only.
         addZone("ZONE-A", 27.3314, 88.6138, 70, 80, 27.320, 27.340, 88.600, 88.625);
         addZone("ZONE-B", 27.3250, 88.5940, 55, 60, 27.315, 27.335, 88.585, 88.599);
@@ -65,16 +72,21 @@ public class RiskEngineService {
 
     private void refresh(Zone zone) {
         int count = reports.countInZone(zone.getZone_id());
-        double hazard = (zone.getBaseline_susceptibility() + zone.getRainfall_risk()) / 2;
-        zone.setHazard_risk(hazard);
+        var snapshot = environment.get(zone.getZone_id());
+        var prediction = model.predict(snapshot);
+        zone.setEnvironment(snapshot);
+        zone.setRainfall_risk(null);
+        zone.setHazard_risk(null);
         zone.setCommunity_reports(count);
-        // Report count is a review signal, not a measured probability.
         zone.setEvidence_confidence(0);
-        zone.setOperational_priority(hazard >= 80 ? "CRITICAL" : hazard >= 65 ? "HIGH" :
-            hazard >= 45 ? "MEDIUM" : "LOW");
-        zone.setReasoning(List.of("Illustrative baseline and rainfall scores",
+        zone.setOperational_priority("UNASSESSED");
+        zone.setExperimental_probability(prediction.isPresent() ? prediction.getAsDouble() : null);
+        zone.setModel_version(prediction.isPresent() ? model.version() : null);
+        zone.setAssessment_mode(prediction.isPresent() ? "EXPERIMENTAL_MODEL" : "UNASSESSED");
+        zone.setReasoning(List.of("Baseline susceptibility is illustrative",
+            "Environmental status: " + snapshot.status(),
             "Field reports awaiting verification: " + count,
-            "Hazard score is a demo heuristic, not a validated forecast"));
+            "No operational hazard classification or automatic warning"));
     }
 
     public Map<String, Object> processReport(ReportRequest request, String imageKey) {

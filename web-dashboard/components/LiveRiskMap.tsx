@@ -80,7 +80,7 @@ export default function LiveRiskMap() {
           id: "zone-fill", type: "fill", source: "zones",
           paint: { "fill-opacity": 0.45, "fill-color": [
             "match", ["get", "priority"], "CRITICAL", "#dc2626", "HIGH", "#f97316",
-            "MEDIUM", "#eab308", "#16a34a"
+            "MEDIUM", "#eab308", "LOW", "#16a34a", "#64748b"
           ] }
         });
         instance.addLayer({ id: "zone-border", type: "line", source: "zones", paint: { "line-color": "#ffffff", "line-width": 2 } });
@@ -92,13 +92,30 @@ export default function LiveRiskMap() {
   return <section className="rounded-2xl bg-white p-4 shadow-sm space-y-3">
     <h2 className="text-xl font-bold">Risk map</h2>
     <p role="status">{status} · Last received {updated ? updated.toLocaleString() : "never"}</p>
-    <p className="text-sm text-amber-800">Illustrative zones and heuristic scores. No validated forecast or live rainfall feed is connected.</p>
+    <p className="text-sm text-amber-800">
+      Sample zone boundaries. Environmental values are model estimates and forecasts.
+      Experimental probabilities require independent validation and do not trigger warnings.
+    </p>
     <div ref={container} className="h-96 rounded-xl overflow-hidden" />
     {mapError && <p>Map could not be initialized.</p>}
-    <div className="flex flex-wrap gap-3">
-      {zones.map(z => <div key={z.zone_id} className="rounded border p-2">
-        <strong>{z.zone_id}</strong> · {z.operational_priority} · {z.hazard_risk}/100
+    <div className="grid gap-3 md:grid-cols-3">
+      {zones.map(z => <div key={z.zone_id} className="rounded border p-3 space-y-1">
+        <strong>{z.zone_id}</strong> · {z.assessment_mode}
+        <p>Feed status · {z.environment?.status || "UNAVAILABLE"}</p>
+        <p>Past 24h · {z.environment?.liquid_24h_mm?.toFixed(1) ?? "—"} mm</p>
+        <p>Past 72h · {z.environment?.liquid_72h_mm?.toFixed(1) ?? "—"} mm</p>
+        <p>Next 24h forecast · {z.environment?.forecast_liquid_24h_mm?.toFixed(1) ?? "—"} mm</p>
+        <p>Elevation · {z.environment?.elevation_m?.toFixed(0) ?? "—"} m</p>
+        <p className="text-xs">Retrieved · {z.environment?.retrieved_at
+          ? new Date(z.environment.retrieved_at * 1000).toISOString() : "never"}</p>
+        <p>Experimental estimate · {z.experimental_probability == null ? "Unavailable"
+          : (100 * z.experimental_probability).toFixed(1) + "% · " + z.model_version}</p>
       </div>)}
     </div>
+    <p className="text-xs">
+      Weather by <a className="underline" href="https://open-meteo.com/">Open-Meteo</a>.
+      Elevation by <a className="underline" href="https://open-meteo.com/en/docs/elevation-api">Copernicus DEM via Open-Meteo</a>.
+      Liquid totals include rain and showers.
+    </p>
   </section>;
 }
