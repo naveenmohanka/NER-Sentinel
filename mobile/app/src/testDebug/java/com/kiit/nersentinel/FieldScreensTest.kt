@@ -47,8 +47,9 @@ class FieldScreensTest {
     }
     private fun capture(name: String) {
         val dir = File("build/reports/field-screens").apply { mkdirs() }
+        val activity = ui.activity
         val bitmap = ui.runOnIdle {
-            val view = ui.activity.findViewById<View>(android.R.id.content)
+            val view = activity.findViewById<View>(android.R.id.content)
             Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
                 view.draw(Canvas(it))
             }
@@ -142,5 +143,25 @@ class FieldScreensTest {
         }
         ui.onNodeWithText("Report an Incident").assertIsDisplayed()
         capture("compact-night")
+    }
+
+    @Test @Config(qualifiers = "w700dp-h980dp-port-xhdpi")
+    fun wideFormKeepsTheLocationActionVisible() {
+        show {
+            ReportForm(ReportDraft(kind = "crack_spotted", position = Position(27.3314, 88.6138, 12)),
+                {}, {}, {}, {}, {}, {})
+        }
+        ui.onNodeWithText("Update location").assertIsDisplayed()
+        ui.onNodeWithText("Submit report").assertIsEnabled()
+        capture("tablet-report")
+    }
+
+    @Test fun savedReportShowsQueuedInsteadOfClaimingDelivery() {
+        var history = false
+        show { ReportReceipt(sample, {}, { history = true }) }
+        ui.onNodeWithText("Queued").assertIsDisplayed()
+        capture("saved")
+        ui.onNodeWithText("View my reports").performClick()
+        ui.runOnIdle { assertTrue(history) }
     }
 }

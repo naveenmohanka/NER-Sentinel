@@ -2,7 +2,7 @@ package com.kiit.nersentinel.ui.screen
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -25,25 +25,21 @@ fun HomeScreen(
     report: () -> Unit, inbox: () -> Unit, history: () -> Unit,
     inspect: (Long) -> Unit = { history() }
 ) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            Column {
-                Masthead(feed.rows.isNotEmpty(), inbox, report)
-                Column(Modifier.padding(horizontal = 18.dp)) {
-                    Heading("Pilot alerts", "View all", inbox)
-                    NoticeSummary(feed, language, inbox)
-                    Spacer(Modifier.height(10.dp))
-                    Heading("Recent reports", "History", history)
-                    if (reports.isEmpty()) {
-                        EmptyPanel(Mark.Reports, "No reports yet",
-                            "Reports you save on this device will appear here.")
-                    } else {
-                        Panel {
-                            reports.take(3).forEachIndexed { index, entry ->
-                                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                                ReportLine(entry, { inspect(entry.id) })
-                            }
-                        }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Masthead(feed.rows.isNotEmpty(), inbox, report)
+        Column(Modifier.padding(horizontal = 18.dp)) {
+            Heading("Pilot alerts", "View all", inbox)
+            NoticeSummary(feed, language, inbox)
+            Spacer(Modifier.height(10.dp))
+            Heading("Recent reports", "History", history)
+            if (reports.isEmpty()) {
+                EmptyPanel(Mark.Reports, "No reports yet",
+                    "Reports you save on this device will appear here.")
+            } else {
+                Panel {
+                    reports.take(3).forEachIndexed { index, entry ->
+                        if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                        ReportLine(entry, { inspect(entry.id) })
                     }
                 }
             }
@@ -69,10 +65,17 @@ private fun Masthead(activeAlerts: Boolean, inbox: () -> Unit, report: () -> Uni
                     .background(Beacon, RoundedCornerShape(50)))
             }
         }
-        Box(Modifier.fillMaxWidth()) {
-            Himalaya(Modifier.fillMaxWidth().height(126.dp)
-                .background(Brush.verticalGradient(listOf(sky, horizon))))
-            Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 94.dp, bottom = 12.dp)) {
+        val short = LocalConfiguration.current.screenHeightDp < 500
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val height = if (short) 32.dp else maxWidth * .325f
+            if (!short) {
+                Himalaya(Modifier.fillMaxWidth().height(height)
+                    .background(Brush.verticalGradient(listOf(sky, horizon))))
+            } else {
+                Spacer(Modifier.fillMaxWidth().height(32.dp).background(sky))
+            }
+            val offset = if (short) 8.dp else height * .75f
+            Box(Modifier.padding(start = 18.dp, end = 18.dp, top = offset, bottom = 12.dp)) {
                 ReportBanner(report)
             }
         }

@@ -27,7 +27,7 @@ fun NotificationPanel(screen: MutableState<Boolean>? = null) {
     val manager = remember { NotificationManagerCompat.from(app) }
     var allowed by remember { mutableStateOf(manager.areNotificationsEnabled()) }
     var requested by remember { mutableStateOf(false) }
-    var onScreen by (screen ?: remember { mutableStateOf(false) })
+    val onScreen = screen ?: remember { mutableStateOf(false) }
     var background by remember { mutableStateOf(PushSubscription.enabled(app)) }
     var pending by remember { mutableStateOf(PushSubscription.pending(app)) }
     var busy by remember { mutableStateOf(false) }
@@ -53,7 +53,7 @@ fun NotificationPanel(screen: MutableState<Boolean>? = null) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         allowed = granted
         if (granted) {
-            if (requestPush) subscribe(true) else onScreen = true
+            if (requestPush) subscribe(true) else onScreen.value = true
         }
     }
     fun turnOn(push: Boolean) {
@@ -61,7 +61,7 @@ fun NotificationPanel(screen: MutableState<Boolean>? = null) {
         requestPush = push
         allowed = manager.areNotificationsEnabled()
         if (allowed) {
-            if (push) subscribe(true) else onScreen = true
+            if (push) subscribe(true) else onScreen.value = true
         } else if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
     Column {
@@ -79,11 +79,11 @@ fun NotificationPanel(screen: MutableState<Boolean>? = null) {
             }
             if (screen != null) {
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                SwitchRow("Screen notifications", "Show notices only while this inbox is open.", onScreen, true) {
-                    if (it) turnOn(false) else onScreen = false
+                SwitchRow("Screen notifications", "Show notices only while this inbox is open.", onScreen.value, true) {
+                    if (it) turnOn(false) else onScreen.value = false
                 }
             }
-            if (!allowed && (requested || background || onScreen)) {
+            if (!allowed && (requested || background || onScreen.value)) {
                 Hint("Notifications are blocked in Android settings.", Modifier.padding(horizontal = 16.dp))
                 TextButton(onClick = {
                     context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

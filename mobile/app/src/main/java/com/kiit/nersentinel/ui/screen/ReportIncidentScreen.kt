@@ -54,40 +54,18 @@ fun ReportForm(input: ReportDraft, back: () -> Unit, select: (String) -> Unit,
                 Text("Report only from a safe place. This does not call emergency services.",
                     style = type.bodySmall, color = palette.onTertiaryContainer)
             }
-            Heading("What happened?")
-            Panel(Modifier.selectableGroup()) {
-                incidentKinds.forEachIndexed { index, item ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(start = 54.dp))
-                    IncidentOption(item, input.kind == item.code, !input.saving) { select(item.code) }
-                }
-            }
-            Heading("Incident location")
-            val fix = input.position
-            FieldButton(Mark.Pin, when {
-                input.locating -> "Finding location…"
-                fix != null -> "Update location"
-                else -> "Use current location"
-            }, fix?.let {
-                String.format(Locale.US, "%.5f, %.5f", it.lat, it.lng) +
-                    (it.accuracy?.let { metres -> "   ±$metres m" } ?: "")
-            } ?: "Your location will be shared with this report.",
-                !input.saving && !input.locating, locate)
-            input.locatingError?.let {
-                Text(it, Modifier.padding(top = 6.dp), style = type.bodyMedium, color = palette.error)
-            }
-            Heading("Photo")
-            if (input.photo != null) {
-                Box {
-                    AsyncImage(input.photo, "Selected incident photo", Modifier.fillMaxWidth().height(180.dp)
-                        .clip(panelShape).background(palette.surfaceVariant), contentScale = ContentScale.Fit)
-                    if (!input.saving) Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                        CircleAction(Mark.Close, "Remove photo", removePhoto)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (maxWidth >= 580.dp) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        Column(Modifier.weight(1f)) { IncidentTypes(input, select) }
+                        Column(Modifier.weight(1f)) { Attachments(input, locate, addPhoto, removePhoto) }
+                    }
+                } else {
+                    Column {
+                        IncidentTypes(input, select)
+                        Attachments(input, locate, addPhoto, removePhoto)
                     }
                 }
-                TextButton(onClick = addPhoto, enabled = !input.saving) { Text("Replace photo") }
-            } else {
-                FieldButton(Mark.Photo, "Attach a photo", "Optional · Choose from your gallery",
-                    !input.saving, addPhoto)
             }
         }
         Surface(color = palette.surface, shadowElevation = 5.dp) {
@@ -99,6 +77,49 @@ fun ReportForm(input: ReportDraft, back: () -> Unit, select: (String) -> Unit,
                 PrimaryAction(if (input.saving) "Saving…" else "Submit report", input.ready, save)
             }
         }
+    }
+}
+
+@Composable
+private fun IncidentTypes(input: ReportDraft, select: (String) -> Unit) {
+    Heading("What happened?")
+    Panel(Modifier.selectableGroup()) {
+        incidentKinds.forEachIndexed { index, item ->
+            if (index > 0) HorizontalDivider(Modifier.padding(start = 54.dp))
+            IncidentOption(item, input.kind == item.code, !input.saving) { select(item.code) }
+        }
+    }
+}
+
+@Composable
+private fun Attachments(input: ReportDraft, locate: () -> Unit, addPhoto: () -> Unit, removePhoto: () -> Unit) {
+    Heading("Incident location")
+    val fix = input.position
+    FieldButton(Mark.Pin, when {
+        input.locating -> "Finding location…"
+        fix != null -> "Update location"
+        else -> "Use current location"
+    }, fix?.let {
+        String.format(Locale.US, "%.5f, %.5f", it.lat, it.lng) +
+            (it.accuracy?.let { metres -> "   ±$metres m" } ?: "")
+    } ?: "Your location will be shared with this report.",
+        !input.saving && !input.locating, locate)
+    input.locatingError?.let {
+        Text(it, Modifier.padding(top = 6.dp), style = type.bodyMedium, color = palette.error)
+    }
+    Heading("Photo")
+    if (input.photo != null) {
+        Box {
+            AsyncImage(input.photo, "Selected incident photo", Modifier.fillMaxWidth().height(180.dp)
+                .clip(panelShape).background(palette.surfaceVariant), contentScale = ContentScale.Fit)
+            if (!input.saving) Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                CircleAction(Mark.Close, "Remove photo", removePhoto)
+            }
+        }
+        TextButton(onClick = addPhoto, enabled = !input.saving) { Text("Replace photo") }
+    } else {
+        FieldButton(Mark.Photo, "Attach a photo", "Optional · Choose from your gallery",
+            !input.saving, addPhoto)
     }
 }
 
