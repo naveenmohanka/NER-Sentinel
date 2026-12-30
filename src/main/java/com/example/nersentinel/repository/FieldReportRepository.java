@@ -1,0 +1,59 @@
+package com.example.nersentinel.repository;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Repository
+public class FieldReportRepository {
+    private final JdbcTemplate jdbc;
+
+    public FieldReportRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    public void insert(Map<String, Object> row) {
+        jdbc.update("""
+            INSERT INTO field_reports
+            (report_id, client_report_id, device_id, latitude, longitude, report_type,
+             captured_at, offline_synced, zone_id, image_key, received_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, row.get("report_id"), row.get("client_report_id"), row.get("device_id"),
+            row.get("lat"), row.get("lng"), row.get("report_type"), row.get("timestamp"),
+            row.get("offline_synced"), row.get("zone_id"), row.get("image_url"), row.get("received_at"));
+    }
+
+    public Map<String, Object> findByClientId(String id) {
+        List<Map<String, Object>> rows = jdbc.query(
+            "SELECT * FROM field_reports WHERE client_report_id = ?", this::mapRow, id);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    public List<Map<String, Object>> findAll() {
+        return jdbc.query("SELECT * FROM field_reports ORDER BY received_at DESC", this::mapRow);
+    }
+
+    public int countInZone(String id) {
+        Integer count = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM field_reports WHERE zone_id = ?", Integer.class, id);
+        return count == null ? 0 : count;
+    }
+
+    private Map<String, Object> mapRow(java.sql.ResultSet rs, int index) throws java.sql.SQLException {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("report_id", rs.getString("report_id"));
+        row.put("client_report_id", rs.getString("client_report_id"));
+        row.put("device_id", rs.getString("device_id"));
+        row.put("lat", rs.getDouble("latitude"));
+        row.put("lng", rs.getDouble("longitude"));
+        row.put("report_type", rs.getString("report_type"));
+        row.put("timestamp", rs.getLong("captured_at"));
+        row.put("offline_synced", rs.getBoolean("offline_synced"));
+        row.put("zone_id", rs.getString("zone_id"));
+        row.put("image_url", rs.getString("image_key"));
+        row.put("received_at", rs.getLong("received_at"));
+        return row;
+    }
+}

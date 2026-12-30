@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS field_reports (
+    report_id VARCHAR(80) PRIMARY KEY,
+    client_report_id VARCHAR(80) NOT NULL UNIQUE,
+    device_id VARCHAR(160) NOT NULL,
+    latitude DOUBLE PRECISION NOT NULL,
+    longitude DOUBLE PRECISION NOT NULL,
+    report_type VARCHAR(80) NOT NULL,
+    captured_at BIGINT NOT NULL,
+    offline_synced BOOLEAN NOT NULL,
+    zone_id VARCHAR(80),
+    image_key VARCHAR(160),
+    received_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_field_reports_zone ON field_reports(zone_id);

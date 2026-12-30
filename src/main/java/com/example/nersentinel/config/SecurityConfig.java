@@ -1,0 +1,52 @@
+package com.example.nersentinel.config;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import java.util.List;
+
+@Configuration
+public class SecurityConfig {
+    @Bean
+    @Profile("!dev & !test")
+    SecurityFilterChain production(HttpSecurity http) throws Exception {
+        return http.cors(cors -> {}).csrf(csrf -> csrf.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.GET, "/api/v1/zones", "/api/v1/zones/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/reports").hasAuthority("SCOPE_reports.read")
+                .requestMatchers(HttpMethod.POST, "/api/v1/reports", "/api/v1/reports/upload")
+                    .hasAuthority("SCOPE_reports.write")
+                .anyRequest().denyAll())
+            .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> {})).build();
+    }
+
+    @Bean
+    @Profile("!dev & !test")
+    JwtDecoder jwtDecoder(@Value("${sentinel.issuer}") String issuer,
+                          @Value("${sentinel.audience}") String audience) {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuer).build();
+        var audienceValidator = new JwtClaimValidator<List<String>>("aud",
+            audiences -> audiences != null && audiences.contains(audience));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+            JwtValidators.createDefaultWithIssuer(issuer), audienceValidator));
+        return decoder;
+    }
+
+    @Bean
+    @Profile("dev | test")
+    SecurityFilterChain development(HttpSecurity http) throws Exception {
+        return http.cors(cors -> {}).csrf(csrf -> csrf.disable())
+            .authorizeHttpRequests(auth -> auth.anyRequest().permitAll()).build();
+    }
+}

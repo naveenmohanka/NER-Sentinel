@@ -210,6 +210,8 @@ fun ReportIncidentScreen() {
             modifier = Modifier.height(2.dp)
         )
 
+        com.kiit.nersentinel.ui.components.SessionControls()
+
         Text(
             text = "Report an Incident",
             style = MaterialTheme.typography.headlineMedium
@@ -509,7 +511,9 @@ fun ReportIncidentScreen() {
 
                             Text(
                                 text =
-                                    if (report.offlineSynced) {
+                                    if (report.syncError != null) {
+                                        "FAILED: ${report.syncError}"
+                                    } else if (report.offlineSynced) {
                                         "SYNCED"
                                     } else {
                                         "PENDING"
@@ -529,6 +533,11 @@ fun ReportIncidentScreen() {
                         Text(
                             text = "Lng: ${report.lng}"
                         )
+                        if (report.syncError != null) {
+                            Button(onClick = { reportViewModel.retryReport(context, report.id) }) {
+                                Text("Retry sync")
+                            }
+                        }
                     }
                 }
             }

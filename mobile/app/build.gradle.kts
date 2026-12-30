@@ -17,11 +17,17 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+        val endpoint = providers.gradleProperty("NER_API_BASE_URL").orElse("http://10.0.2.2:8080/").get()
+        buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")
+        manifestPlaceholders["allowCleartext"] = "false"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["allowCleartext"] = "true"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -35,6 +41,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }

@@ -1,79 +1,26 @@
 package com.example.nersentinel.models;
 
 public class ReportRequest {
+    private String client_report_id;
     private String device_id;
-    private double lat;
-    private double lng;
+    private Double lat;
+    private Double lng;
     private String report_type;
     private long timestamp;
     private boolean offline_synced;
-    private String image_url;
 
-    public ReportRequest() {
-    }
-
-    public ReportRequest(String device_id, double lat, double lng, String report_type, long timestamp, boolean offline_synced) {
-        this.device_id = device_id;
-        this.lat = lat;
-        this.lng = lng;
-        this.report_type = report_type;
-        this.timestamp = timestamp;
-        this.offline_synced = offline_synced;
-    }
-
-    public String getDevice_id() {
-        return device_id;
-    }
-
-    public void setDevice_id(String device_id) {
-        this.device_id = device_id;
-    }
-
-    public double getLat() {
-        return lat;
-    }
-
-    public void setLat(double lat) {
-        this.lat = lat;
-    }
-
-    public double getLng() {
-        return lng;
-    }
-
-    public void setLng(double lng) {
-        this.lng = lng;
-    }
-
-    public String getReport_type() {
-        return report_type;
-    }
-
-    public void setReport_type(String report_type) {
-        this.report_type = report_type;
-    }
-
-    public long getTimestamp() {
-        return timestamp;
-    }
-
-    public void setTimestamp(long timestamp) {
-        this.timestamp = timestamp;
-    }
-
-    public boolean isOffline_synced() {
-        return offline_synced;
-    }
-
-    public void setOffline_synced(boolean offline_synced) {
-        this.offline_synced = offline_synced;
-    }
-
-    public String getImage_url() {
-        return image_url;
-    }
-
-    public void setImage_url(String image_url) {
-        this.image_url = image_url;
-    }
+    public String getClient_report_id() { return client_report_id; }
+    public void setClient_report_id(String value) { client_report_id = value; }
+    public String getDevice_id() { return device_id; }
+    public void setDevice_id(String value) { device_id = value; }
+    public Double getLat() { return lat; }
+    public void setLat(Double value) { lat = value; }
+    public Double getLng() { return lng; }
+    public void setLng(Double value) { lng = value; }
+    public String getReport_type() { return report_type; }
+    public void setReport_type(String value) { report_type = value; }
+    public long getTimestamp() { return timestamp; }
+    public void setTimestamp(long value) { timestamp = value; }
+    public boolean isOffline_synced() { return offline_synced; }
+    public void setOffline_synced(boolean value) { offline_synced = value; }
 }
