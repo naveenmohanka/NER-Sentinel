@@ -50,7 +50,7 @@ fun ReportForm(input: ReportDraft, back: () -> Unit, select: (String) -> Unit,
         val split = wide && maxHeight < 890.dp
         val roomy = wide && !split
         Column(Modifier.fillMaxSize()) {
-            PageHeader("Report an Incident", back)
+            PageHeader("Report an Incident", back, "Field report · Works offline")
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp).padding(bottom = 16.dp)) {
                 Row(Modifier.fillMaxWidth().background(palette.tertiaryContainer, fieldShape).padding(12.dp),
@@ -86,7 +86,7 @@ fun ReportForm(input: ReportDraft, back: () -> Unit, select: (String) -> Unit,
 
 @Composable
 private fun IncidentTypes(input: ReportDraft, select: (String) -> Unit, roomy: Boolean = false) {
-    Heading("What happened?")
+    SectionTitle(Mark.Warning, "What happened?", "Choose the closest incident type.")
     Panel(Modifier.selectableGroup()) {
         incidentKinds.forEachIndexed { index, item ->
             if (index > 0) HorizontalDivider(Modifier.padding(start = if (roomy) 74.dp else 54.dp))
@@ -97,7 +97,7 @@ private fun IncidentTypes(input: ReportDraft, select: (String) -> Unit, roomy: B
 
 @Composable
 private fun Attachments(input: ReportDraft, locate: () -> Unit, addPhoto: () -> Unit, removePhoto: () -> Unit) {
-    Heading("Incident location")
+    SectionTitle(Mark.Pin, "Incident location", "Add a location from a safe place.")
     val fix = input.position
     FieldButton(Mark.Pin, when {
         input.locating -> "Finding location…"
@@ -111,7 +111,7 @@ private fun Attachments(input: ReportDraft, locate: () -> Unit, addPhoto: () -> 
     input.locatingError?.let {
         Text(it, Modifier.padding(top = 6.dp), style = type.bodyMedium, color = palette.error)
     }
-    Heading("Photo")
+    SectionTitle(Mark.Photo, "Photo evidence", "Optional attachment")
     if (input.photo != null) {
         Box {
             AsyncImage(input.photo, "Selected incident photo", Modifier.fillMaxWidth().height(180.dp)
