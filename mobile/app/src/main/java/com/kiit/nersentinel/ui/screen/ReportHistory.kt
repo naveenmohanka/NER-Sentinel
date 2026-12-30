@@ -44,7 +44,7 @@ fun ReportHistory(
         }
     }
     Column(Modifier.fillMaxSize()) {
-        PageHeader("My reports", onBack) { CircleAction(Mark.Plus, "Report an incident", newReport) }
+        PageHeader("My reports", onBack, "Track your field reports") { CircleAction(Mark.Plus, "Report an incident", newReport) }
         Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = 18.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (listOf(null) + Delivery.entries).forEach { choice ->
@@ -56,7 +56,12 @@ fun ReportHistory(
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Hint("Only reports saved on this device. Sent means the server received your report. Review is separate.")
+                Row(Modifier.fillMaxWidth().background(palette.secondaryContainer, fieldShape).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Symbol(Mark.Info, 22.dp, palette.primary)
+                    Text("Reports saved on this device. Sent means received by the server; review is separate.",
+                        Modifier.weight(1f), style = type.bodySmall, color = palette.onSecondaryContainer)
+                }
             }
             if (rows.isEmpty()) item {
                 if (filter == null) EmptyPanel(Mark.Reports, "No reports yet",
