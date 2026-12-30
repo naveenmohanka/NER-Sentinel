@@ -12,6 +12,8 @@ object PushSubscription {
     fun available(context: Context): Boolean = FirebaseApp.getApps(context).isNotEmpty()
     fun enabled(context: Context): Boolean = prefs(context).getBoolean("enabled", false)
 
+    fun pending(context: Context): Boolean = prefs(context).getBoolean("pending", false)
+
     fun set(context: Context, enabled: Boolean, done: (Boolean) -> Unit) {
         if (!available(context)) { done(false); return }
         val p = prefs(context)
@@ -19,7 +21,7 @@ object PushSubscription {
         val messaging = FirebaseMessaging.getInstance()
         val task = if (enabled) messaging.subscribeToTopic(topic) else messaging.unsubscribeFromTopic(topic)
         task.addOnCompleteListener { result ->
-            if (result.isSuccessful) p.edit().putBoolean("pending", false).apply()
+            if (result.isSuccessful && enabled(context) == enabled) p.edit().putBoolean("pending", false).apply()
             done(result.isSuccessful)
         }
     }

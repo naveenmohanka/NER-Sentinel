@@ -28,7 +28,8 @@ class InboxNotifications(private val context: Context) {
                 .setContentTitle("NER-Sentinel")
                 .setContentText("An approved notice is available in the alert inbox.")
                 .setContentIntent(PendingIntent.getActivity(context, 0,
-                    Intent(context, MainActivity::class.java),
+                    Intent(context, MainActivity::class.java).putExtra("open_alert_inbox", true)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                 .setAutoCancel(true)
                 .build()

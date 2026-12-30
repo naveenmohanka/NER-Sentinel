@@ -1,0 +1,139 @@
+package com.kiit.nersentinel
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.kiit.nersentinel.alerts.*
+import com.kiit.nersentinel.model.IncidentReport
+import com.kiit.nersentinel.ui.*
+import com.kiit.nersentinel.ui.components.SettingsScreen
+import com.kiit.nersentinel.ui.screen.*
+import com.kiit.nersentinel.ui.theme.NERSentinelTheme
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w393dp-h852dp-port-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class FieldScreensTest {
+    @get:Rule val ui = createComposeRule()
+
+    private val sample = IncidentReport(1, "sample", 27.3314, 88.6138, "road_blockage",
+        timestamp = 1789506000000L)
+    private val rows = listOf(sample, sample.copy(id = 2, reportType = "crack_spotted",
+        timestamp = sample.timestamp - 3720000, offlineSynced = true),
+        sample.copy(id = 3, reportType = "slope_movement", timestamp = sample.timestamp - 90000000,
+            syncError = "HTTP 401"))
+    private fun show(dark: Boolean = false, content: @Composable () -> Unit) {
+        ui.setContent {
+            NERSentinelTheme(dark) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+            }
+        }
+    }
+    private fun capture(name: String) {
+        val dir = File("build/reports/field-screens").apply { mkdirs() }
+        val bitmap = ui.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun firstTapOpensReportingWhenOffline() {
+        var tapped = false
+        show {
+            Column {
+                Box(Modifier.weight(1f)) {
+                    HomeScreen(rows, AlertFeed(InboxState.Unavailable), "en", { tapped = true }, {}, {})
+                }
+                BottomTabs(Page.Home) {}
+            }
+        }
+        ui.onNodeWithText("Alerts unavailable").assertIsDisplayed()
+        capture("home")
+        ui.onNodeWithText("Report an Incident").assertIsDisplayed().performClick()
+        ui.runOnIdle { assertTrue(tapped) }
+    }
+
+    @Test fun choosingTypeAloneDoesNotAllowSending() {
+        var state by mutableStateOf(ReportDraft())
+        show {
+            ReportForm(state, {}, { state = state.copy(kind = it) },
+                { state = state.copy(position = Position(27.0, 88.0, 12)) }, {}, {}, {})
+        }
+        ui.onNodeWithText("Road blockage").performClick()
+        ui.onNodeWithText("Submit report").assertIsNotEnabled()
+        capture("report")
+        ui.onNodeWithText("Use current location").performScrollTo().performClick()
+        ui.onNodeWithText("Submit report").assertIsEnabled()
+    }
+
+    @Test fun failedFilterOffersRetry() {
+        var retried = 0L
+        show {
+            Column {
+                Box(Modifier.weight(1f)) { ReportHistory(rows, {}, {}, { retried = it }, {}) }
+                BottomTabs(Page.History) {}
+            }
+        }
+        ui.onNodeWithText("Slope movement").performClick()
+        ui.waitForIdle()
+        capture("history")
+        ui.onNodeWithText("Retry sync").performScrollTo().performClick()
+        ui.runOnIdle { assertEquals(3L, retried) }
+        ui.onAllNodesWithText("Failed")[0].performClick()
+        ui.onNodeWithText("Road blockage").assertDoesNotExist()
+    }
+
+    @Test fun noticeCanChangeLanguage() {
+        val notice = InboxAlert("demo", "ZONE-A", 1789506000000L,
+            mapOf("en" to "Test notice for the pilot zone.", "hi" to "परीक्षण सूचना"))
+        var code by mutableStateOf("en")
+        show {
+            Column {
+                Box(Modifier.weight(1f)) {
+                    AlertInbox(AlertFeed(InboxState.Current, listOf(notice)), code, { code = it }, {}, {}, {})
+                }
+                BottomTabs(Page.Alerts) {}
+            }
+        }
+        ui.onNodeWithText("हिन्दी").performClick()
+        ui.onNodeWithText("परीक्षण सूचना").assertIsDisplayed()
+        capture("alerts")
+    }
+
+    @Test fun sessionHiddenByDefault() {
+        show {
+            Column {
+                Box(Modifier.weight(1f)) { SettingsScreen({}, "en", {}) }
+                BottomTabs(Page.Settings) {}
+            }
+        }
+        ui.onNodeWithText("Access token").assertDoesNotExist()
+        capture("settings")
+        ui.onNodeWithText("Connection session").performClick()
+        ui.onNodeWithText("Access token").assertExists()
+    }
+
+    @Test @Config(qualifiers = "w320dp-h640dp-port-xhdpi")
+    fun compactHomeInDarkMode() {
+        show(true) {
+            Column {
+                Box(Modifier.weight(1f)) { HomeScreen(emptyList(), AlertFeed(InboxState.Current), "en", {}, {}, {}) }
+                BottomTabs(Page.Home) {}
+            }
+        }
+        ui.onNodeWithText("Report an Incident").assertIsDisplayed()
+        capture("compact-night")
+    }
+}
