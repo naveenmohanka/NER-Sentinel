@@ -14,6 +14,8 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import java.util.List;
+import static org.springframework.security.authorization.AuthorizationManagers.allOf;
+import static org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority;
 
 @Configuration
 public class SecurityConfig {
@@ -23,9 +25,13 @@ public class SecurityConfig {
         return http.cors(cors -> {}).csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                // Preserve the original 400/404/409 on internal error dispatch. Direct /error requests stay denied.
+                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/zones", "/api/v1/zones/*",
                     "/api/v1/evidence/gangtok").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/reports").hasAuthority("SCOPE_reports.read")
+                .requestMatchers("/api/v1/reports/*/reviews", "/api/v1/reports/*/preview")
+                    .access(allOf(hasAuthority("SCOPE_reports.read"), hasAuthority("SCOPE_reports.review")))
                 .requestMatchers(HttpMethod.POST, "/api/v1/reports", "/api/v1/reports/upload")
                     .hasAuthority("SCOPE_reports.write")
                 .anyRequest().denyAll())

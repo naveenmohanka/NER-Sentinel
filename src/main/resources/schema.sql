@@ -12,3 +12,13 @@ CREATE TABLE IF NOT EXISTS field_reports (
     received_at BIGINT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_field_reports_zone ON field_reports(zone_id);
+
+CREATE TABLE IF NOT EXISTS report_reviews (
+    report_id VARCHAR(80) NOT NULL REFERENCES field_reports(report_id),
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    status VARCHAR(16) NOT NULL CHECK (status IN ('PENDING', 'VERIFIED', 'REJECTED')),
+    reason VARCHAR(500) NOT NULL,
+    reviewer VARCHAR(255) NOT NULL,
+    reviewed_at BIGINT NOT NULL,
+    PRIMARY KEY (report_id, revision)
+);

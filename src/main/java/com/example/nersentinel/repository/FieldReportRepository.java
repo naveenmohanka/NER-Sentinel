@@ -1,6 +1,5 @@
 package com.example.nersentinel.repository;
 
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -11,6 +10,12 @@ import java.util.Map;
 @Repository
 public class FieldReportRepository {
     private final JdbcTemplate jdbc;
+    private static final String WITH_REVIEW = """
+        SELECT f.*, COALESCE(r.status, 'PENDING') AS review_status,
+               COALESCE(r.revision, 0) AS review_version
+        FROM field_reports f LEFT JOIN report_reviews r ON f.report_id = r.report_id
+          AND r.revision = (SELECT MAX(h.revision) FROM report_reviews h WHERE h.report_id = f.report_id)
+        """;
 
     public FieldReportRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
@@ -27,12 +32,17 @@ public class FieldReportRepository {
 
     public Map<String, Object> findByClientId(String id) {
         List<Map<String, Object>> rows = jdbc.query(
-            "SELECT * FROM field_reports WHERE client_report_id = ?", this::mapRow, id);
+            WITH_REVIEW + " WHERE f.client_report_id = ?", this::mapRow, id);
         return rows.isEmpty() ? null : rows.get(0);
     }
 
     public List<Map<String, Object>> findAll() {
-        return jdbc.query("SELECT * FROM field_reports ORDER BY received_at DESC", this::mapRow);
+        return jdbc.query(WITH_REVIEW + " ORDER BY f.received_at DESC, f.report_id", this::mapRow);
+    }
+
+    public String imageKey(String reportId) {
+        return jdbc.query("SELECT image_key FROM field_reports WHERE report_id = ?",
+            rs -> { return rs.next() ? rs.getString(1) : null; }, reportId);
     }
 
     public int countInZone(String id) {
@@ -54,6 +64,8 @@ public class FieldReportRepository {
         row.put("zone_id", rs.getString("zone_id"));
         row.put("image_url", rs.getString("image_key"));
         row.put("received_at", rs.getLong("received_at"));
+        row.put("review_status", rs.getString("review_status"));
+        row.put("review_version", rs.getInt("review_version"));
         return row;
     }
 }

@@ -19,7 +19,19 @@ export interface Zone {
   reasoning: string[];
 }
 
+export type ReviewStatus = "PENDING" | "VERIFIED" | "REJECTED";
+
+export interface Decision {
+  revision: number;
+  status: ReviewStatus;
+  reason: string;
+  reviewer: string;
+  reviewed_at: number;
+}
+
 export interface FieldReport {
+  review_status: ReviewStatus;
+  review_version: number;
   report_id: string;
   client_report_id: string;
   lat: number;

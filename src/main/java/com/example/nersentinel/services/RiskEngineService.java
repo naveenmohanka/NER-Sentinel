@@ -91,7 +91,7 @@ public class RiskEngineService {
             ? "No susceptibility data at centre"
             : "NASA global susceptibility at centre (1-5): " + zone.getBaseline_susceptibility(),
             "Environmental status: " + snapshot.status(),
-            "Field reports awaiting verification: " + count,
+            "Field reports received (all review states): " + count,
             "No operational hazard classification or automatic warning"));
     }
 

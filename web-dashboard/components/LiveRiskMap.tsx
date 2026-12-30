@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Map as LibreMap, GeoJSONSource } from "maplibre-gl";
 import type { Feature, FeatureCollection, Polygon } from "geojson";
-import { getApi, type Zone } from "@/lib/sentinel-api";
+import { getApi, type FieldReport, type Zone } from "@/lib/sentinel-api";
 
 function features(zones: Zone[]): FeatureCollection<Polygon> {
   return {
@@ -20,13 +20,14 @@ function features(zones: Zone[]): FeatureCollection<Polygon> {
   };
 }
 
-export default function LiveRiskMap() {
+export default function LiveRiskMap({ located }: { located?: FieldReport | null }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
   const latest = useRef<Zone[]>([]);
   const [zones, setZones] = useState<Zone[]>([]);
   const [status, setStatus] = useState("Connecting");
   const [updated, setUpdated] = useState<Date | null>(null);
+  const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState(false);
 
   useEffect(() => {
@@ -73,6 +74,7 @@ export default function LiveRiskMap() {
         }
       });
       map.current = instance;
+      setReady(true);
       instance.addControl(new lib.NavigationControl());
       instance.on("load", () => {
         if (!instance || disposed) return;
@@ -90,6 +92,20 @@ export default function LiveRiskMap() {
     return () => { disposed = true; instance?.remove(); map.current = null; };
   }, []);
 
+  useEffect(() => {
+    const instance = map.current;
+    if (!located || !ready || !instance) return;
+    let disposed = false;
+    let marker: import("maplibre-gl").Marker | undefined;
+    void import("maplibre-gl").then(lib => {
+      if (disposed) return;
+      const point: [number, number] = [located.lng, located.lat];
+      marker = new lib.Marker({ color: "#0f766e" }).setLngLat(point).addTo(instance);
+      instance.jumpTo({ center: point, zoom: 14 });
+    }).catch(() => { if (!disposed) setMapError(true); });
+    return () => { disposed = true; marker?.remove(); };
+  }, [located, ready]);
+
   return <section className="rounded-2xl bg-white p-4 shadow-sm space-y-3">
     <h2 className="text-xl font-bold">Risk map</h2>
     <p role="status">{status} · Last received {updated ? updated.toLocaleString() : "never"}</p>
@@ -97,6 +113,11 @@ export default function LiveRiskMap() {
       Sample zone boundaries. Environmental values are model estimates and forecasts.
       Experimental probabilities require independent validation and do not trigger warnings.
     </p>
+    <div id="zone-map" className="scroll-mt-20 flex flex-wrap justify-between gap-2 text-sm">
+      <span>{located ? "Reported position · " + located.report_type + " · " + located.lat + ", " + located.lng
+        : "Select Locate on map in the report queue to view a reported position."}</span>
+      <a href="#reports" className="font-semibold text-teal-800 underline">Review queue ↓</a>
+    </div>
     <div ref={container} className="h-96 rounded-xl overflow-hidden" />
     {mapError && <p>Map could not be initialized.</p>}
     <div className="grid gap-3 md:grid-cols-3">

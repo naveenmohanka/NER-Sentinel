@@ -33,7 +33,8 @@ and run `mvn spring-boot:run` and `mobile\\gradlew.bat` from the appropriate dir
 ## Production configuration and remaining dependencies
 
 Production is the default profile. Configure OIDC_ISSUER_URI and OIDC_AUDIENCE and provide JWTs with
-reports.read / reports.write scopes. The token controls in the app and dashboard
+reports.read / reports.write scopes as appropriate. Operators reviewing field evidence need
+both reports.read and reports.review. See [Field report review](FIELD_REVIEW.md). The token controls in the app and dashboard
 are temporary, memory-only integration tools. Integrate the chosen identity provider
 with OIDC authorization code + PKCE, refresh and logout before
 production. Expired tokens require retry after reauthentication. Never commit tokens.
@@ -67,7 +68,7 @@ This draft does not rotate credentials or rewrite history.
 
 Response and alerts still contain sample data. Alert dispatch is disabled.
 Risk Assessment displays historical evidence. The map and report log read the API.
-Zone geometry and field reports require verification. The standalone root GIS page still uses sample data.
+Zone geometry remains illustrative. Operators can review field reports from the dashboard. The standalone root GIS page still uses sample data.
 The model requires appropriate labelled data and domain validation. Local sensor feeds,
 SMS/IVR, routing and mesh relay require further work and external access. Device tests,
 staging deployment and production security review remain outstanding.
