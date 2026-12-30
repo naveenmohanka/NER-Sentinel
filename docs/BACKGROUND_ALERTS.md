@@ -16,7 +16,9 @@ It does not prove device delivery.
    file outside the repository. Set `FCM_PROJECT_ID` and
    `SENTINEL_PUSH_ENABLED=true`. Restart the server.
 3. Supply `FCM_APP_ID`, `FCM_API_KEY`, `FCM_SENDER_ID` and `FCM_PROJECT_ID` as
-   local Gradle properties when building Android. All four must be present.
+   local Gradle properties when building Android. Alternatively, place the downloaded
+   `google-services.json` in `mobile/app/`. It is ignored by Git. All four properties,
+   when supplied, take precedence over the file.
    These are client configuration values. Keep server credentials out of the app
    and source control.
 4. Open Alert inbox on a test device and enable background notifications.

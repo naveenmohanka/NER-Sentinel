@@ -15,15 +15,32 @@ android {
         applicationId = "com.kiit.nersentinel"
         minSdk = 26
         targetSdk = 36
-        val fcmApp = providers.gradleProperty("FCM_APP_ID").orNull
-        val fcmKey = providers.gradleProperty("FCM_API_KEY").orNull
-        val fcmSender = providers.gradleProperty("FCM_SENDER_ID").orNull
-        val fcmProject = providers.gradleProperty("FCM_PROJECT_ID").orNull
-        if (listOf(fcmApp, fcmKey, fcmSender, fcmProject).all { !it.isNullOrBlank() }) {
-            resValue("string", "google_app_id", fcmApp!!)
-            resValue("string", "google_api_key", fcmKey!!)
-            resValue("string", "gcm_defaultSenderId", fcmSender!!)
-            resValue("string", "project_id", fcmProject!!)
+        val propertyConfig = listOf("FCM_APP_ID", "FCM_API_KEY", "FCM_SENDER_ID", "FCM_PROJECT_ID")
+            .map { providers.gradleProperty(it).orNull }
+        val configFile = file("google-services.json")
+        val clientConfig = if (propertyConfig.all { !it.isNullOrBlank() }) {
+            propertyConfig.map { it!! }
+        } else if (configFile.exists()) {
+            val json = groovy.json.JsonSlurper().parse(configFile) as Map<*, *>
+            val projectInfo = json["project_info"] as Map<*, *>
+            val clients = json["client"] as List<*>
+            val client = clients.map { it as Map<*, *> }.firstOrNull {
+                val info = it["client_info"] as? Map<*, *>
+                val androidInfo = info?.get("android_client_info") as? Map<*, *>
+                androidInfo?.get("package_name") == "com.kiit.nersentinel"
+            } ?: error("google-services.json does not contain com.kiit.nersentinel")
+            val info = client["client_info"] as Map<*, *>
+            val keys = client["api_key"] as List<*>
+            val key = keys.map { it as Map<*, *> }.firstNotNullOfOrNull { it["current_key"] as? String }
+            listOf(info["mobilesdk_app_id"] as String, key ?: error("Missing Firebase API key"),
+                projectInfo["project_number"].toString(), projectInfo["project_id"] as String)
+        } else null
+        if (clientConfig != null) {
+            require(clientConfig.all { it.isNotBlank() }) { "Incomplete Firebase client configuration" }
+            resValue("string", "google_app_id", clientConfig[0])
+            resValue("string", "google_api_key", clientConfig[1])
+            resValue("string", "gcm_defaultSenderId", clientConfig[2])
+            resValue("string", "project_id", clientConfig[3])
         }
         versionCode = 1
         versionName = "1.0"
