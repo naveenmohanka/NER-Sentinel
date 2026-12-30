@@ -61,6 +61,46 @@ This exercises the Android data-message handler while instrumentation runs.
 Separately test the backend, pilot topic, and background or idle delivery on an
 isolated project before relying on the full workflow.
 
+## Rehearse the automatic officer workflow
+
+Use the same connected Firebase-configured debug installation as the direct test.
+Java 17 or newer, Python 3.10+, Android SDK, Google Cloud CLI and local ADC are
+required. For the actual Next.js dashboard option, install Node.js 24 and npm.
+From the repository root:
+
+```sh
+python tools/device_push.py --serial SERIAL --send --workflow
+python tools/device_push.py --serial SERIAL --send --workflow --dashboard
+```
+
+The first runs the real HTTP report, review and alert actions automatically.
+The second opens the local dashboard and waits for you to verify the synthetic
+report and approve the pending notice. It builds the backend, and when requested
+the dashboard, before starting the Android probe. The backend uses a fresh
+in-memory H2 database, a temporary upload directory and a loopback address.
+It disables live environment/model calls. A valid device target and these
+isolation settings are mandatory for rehearsal mode. The sender never falls back
+to the pilot topic in rehearsal mode. ADC authentication is resolved on the
+laptop and its quota metadata is preserved.
+
+The workflow submits a synthetic report in Gangtok Zone A through the same JSON
+endpoint the mobile app uses. It does not read, upload or mark existing Android
+reports as synced. It checks that the pending candidate is neither visible in
+the official inbox nor queued for delivery. Approval creates the normal durable
+outbox job, the scheduled worker sends to the chosen test installation, and
+Android instrumentation checks the notification ID. After a brief inspection
+period the workflow cancels the notice and checks that it is absent from the
+isolated inbox and device notifications. Rehearsal-only prompts expire within
+three minutes even if the test is interrupted. The temporary local servers
+stop after the rehearsal.
+
+The Android app still uses its usual saved endpoint for its own inbox. This
+test exercises the actual server inbox via HTTP and confirms Android notification
+handling, but does not redirect the installed app's normal reports or inbox
+to the temporary database. A physical offline report, photo sync and in-app
+inbox on a configured staging endpoint still require separate verification.
+A live broadcast to the shared topic is outside this check.
+
 ## Operations
 
 With `alerts.manage`, GET `/api/v1/alerts/delivery` returns up to 100 outbox

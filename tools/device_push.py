@@ -89,7 +89,7 @@ def line(stream):
     return data.decode("ascii").strip()
 
 
-def exchange(stream, session, auth, live):
+def exchange(stream, session, auth, live, workflow=None):
     stream.write((session[:32] + "\n").encode())
     if not secrets.compare_digest(line(stream), "READY " + session[32:]):
         raise Stop("Device handshake failed.")
@@ -112,6 +112,9 @@ def exchange(stream, session, auth, live):
     if not live:
         stream.write(b"STOP\n")
         return
+    if workflow is not None:
+        workflow(address, stream)
+        return
     request(auth, message, False)
     print("ACCEPTED - one device only. Checking Android for up to 60 seconds...", flush=True)
     stream.write(b"SENT\n")
@@ -120,7 +123,7 @@ def exchange(stream, session, auth, live):
     print("POSTED - Android reported the matching NER Sentinel notification.", flush=True)
 
 
-def probe(adb, auth, live):
+def probe(adb, auth, live, workflow=None):
     session = secrets.token_hex(32)
     with socket.socket() as server:
         server.bind(("127.0.0.1", 0))
@@ -144,7 +147,7 @@ def probe(adb, auth, live):
                     continue
                 with peer, peer.makefile("rwb", buffering=0) as stream:
                     peer.settimeout(75)
-                    exchange(stream, session, auth, live)
+                    exchange(stream, session, auth, live, workflow)
                 break
             else:
                 raise Stop("Probe did not start. Check the installed debug build and signing key.")
@@ -163,8 +166,12 @@ def probe(adb, auth, live):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True, help="Exact serial from adb devices")
+    parser.add_argument("--workflow", action="store_true", help="Run isolated server review and FCM delivery")
+    parser.add_argument("--dashboard", action="store_true", help="Review and approve in local dashboard during workflow")
     parser.add_argument("--send", action="store_true", help="Deliver one message after validation")
     args = parser.parse_args()
+    if (args.workflow and not args.send) or (args.dashboard and not args.workflow):
+        parser.error("Workflow requires --send, dashboard requires --workflow.")
     if not re.fullmatch(r"[A-Za-z0-9_.:-]+", args.serial):
         raise Stop("Invalid device serial.")
     env = os.environ
@@ -182,6 +189,11 @@ def main():
     print("Target:", run([*adb, "shell", "getprop", "ro.product.model"], hint))
     print("Finish any open draft before running instrumentation. The app process will restart.")
     apk = build_test()
+    workflow = None
+    if args.workflow:
+        sys.modules.setdefault("device_push", sys.modules[__name__])
+        from pilot_rehearsal import prepare
+        workflow = prepare(args.dashboard)
     auth = run([gcloud, "auth", "application-default", "print-access-token"],
                "ADC unavailable. Check gcloud auth application-default login.", 60)
     if not auth or any(char.isspace() for char in auth):
@@ -190,7 +202,7 @@ def main():
     print("Installing the companion test APK. Accept the tablet prompt if shown.", flush=True)
     if "Success" not in run([*adb, "install", "-r", "-t", str(apk)], hint, 120):
         raise Stop(hint)
-    probe(adb, auth, args.send)
+    probe(adb, auth, args.send, workflow)
 
 
 if __name__ == "__main__":

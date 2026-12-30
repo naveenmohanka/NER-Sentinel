@@ -30,7 +30,7 @@ class DevicePushProbe {
         val manager = app.getSystemService(NotificationManager::class.java) ?: error("No notifications")
         Socket().use { socket ->
             socket.connect(InetSocketAddress("127.0.0.1", port), 5000)
-            socket.soTimeout = 45000
+            socket.soTimeout = 600000
             val input = socket.getInputStream().bufferedReader()
             val output = socket.getOutputStream().bufferedWriter()
             fun reply(text: String) {
@@ -56,13 +56,25 @@ class DevicePushProbe {
             }
             val id = UUID.randomUUID().toString()
             reply("DEVICE $id ${System.currentTimeMillis()} $address")
-            if (input.readLine() != "SENT") return
+            val command = input.readLine() ?: return
+            val expected = if (command == "SENT") id else command.removePrefix("WORKFLOW ")
+            if (!expected.matches(Regex("[a-f0-9-]{36}")) || (command != "SENT" && !command.startsWith("WORKFLOW "))) return
             val deadline = SystemClock.elapsedRealtime() + 60000L
             do {
-                if (manager.activeNotifications.any { it.tag == id && it.id == 0 }) {
+                if (manager.activeNotifications.any { it.tag == expected && it.id == 0 }) {
                     reply("POSTED")
-                    // Leave a few seconds to inspect the notification before instrumentation exits.
-                    SystemClock.sleep(6000L)
+                    if (command.startsWith("WORKFLOW ")) {
+                        if (input.readLine() != "CANCEL") return
+                        val removeBy = SystemClock.elapsedRealtime() + 60000L
+                        do {
+                            if (manager.activeNotifications.none { it.tag == expected && it.id == 0 }) {
+                                reply("REMOVED")
+                                return
+                            }
+                            SystemClock.sleep(300L)
+                        } while (SystemClock.elapsedRealtime() < removeBy)
+                        reply("NOT_REMOVED")
+                    } else SystemClock.sleep(6000L)
                     return
                 }
                 SystemClock.sleep(300L)
