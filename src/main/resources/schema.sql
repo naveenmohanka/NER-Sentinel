@@ -32,3 +32,29 @@ CREATE TABLE IF NOT EXISTS road_clearances (
     PRIMARY KEY (report_id, revision),
     FOREIGN KEY (report_id, revision) REFERENCES report_reviews(report_id, revision)
 );
+
+CREATE TABLE IF NOT EXISTS sentinel_alerts (
+    alert_id VARCHAR(80) PRIMARY KEY,
+    report_id VARCHAR(80) NOT NULL REFERENCES field_reports(report_id),
+    revision INTEGER NOT NULL,
+    zone_id VARCHAR(80) NOT NULL,
+    status VARCHAR(16) NOT NULL,
+    created_at BIGINT NOT NULL,
+    expires_at BIGINT NOT NULL,
+    UNIQUE (report_id, revision)
+);
+CREATE TABLE IF NOT EXISTS alert_events (
+    alert_id VARCHAR(80) NOT NULL REFERENCES sentinel_alerts(alert_id),
+    revision INTEGER NOT NULL,
+    status VARCHAR(16) NOT NULL,
+    actor VARCHAR(255) NOT NULL,
+    reason VARCHAR(500) NOT NULL,
+    event_at BIGINT NOT NULL,
+    PRIMARY KEY (alert_id, revision)
+);
+CREATE TABLE IF NOT EXISTS alert_acknowledgements (
+    alert_id VARCHAR(80) NOT NULL REFERENCES sentinel_alerts(alert_id),
+    actor VARCHAR(255) NOT NULL,
+    acknowledged_at BIGINT NOT NULL,
+    PRIMARY KEY (alert_id, actor)
+);

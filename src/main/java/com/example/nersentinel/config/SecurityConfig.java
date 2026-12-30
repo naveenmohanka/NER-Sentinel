@@ -29,6 +29,10 @@ public class SecurityConfig {
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/zones", "/api/v1/zones/*",
                     "/api/v1/evidence/gangtok", "/api/v1/roads/network").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/alerts/inbox").hasAuthority("SCOPE_alerts.receive")
+                .requestMatchers(HttpMethod.POST, "/api/v1/alerts/*/ack").hasAuthority("SCOPE_alerts.receive")
+                .requestMatchers("/api/v1/alerts", "/api/v1/alerts/*/history", "/api/v1/alerts/*/actions")
+                    .hasAuthority("SCOPE_alerts.manage")
                 .requestMatchers(HttpMethod.GET, "/api/v1/reports", "/api/v1/roads/plan").hasAuthority("SCOPE_reports.read")
                 .requestMatchers("/api/v1/reports/*/reviews", "/api/v1/reports/*/preview",
                     "/api/v1/reports/*/clearances")

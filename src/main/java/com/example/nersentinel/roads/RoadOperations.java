@@ -23,7 +23,9 @@ public class RoadOperations {
     private final JdbcTemplate jdbc;
     private final RoadGraph graph;
 
-    public RoadOperations(JdbcTemplate jdbc, RoadGraph graph) {
+    private final com.example.nersentinel.alerts.AlertService alerts;
+    public RoadOperations(JdbcTemplate jdbc, RoadGraph graph, com.example.nersentinel.alerts.AlertService alerts) {
+        this.alerts = alerts;
         this.jdbc = jdbc;
         this.graph = graph;
     }
@@ -107,6 +109,7 @@ public class RoadOperations {
         } catch (DuplicateKeyException duplicate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        alerts.cancelForClearance(id);
         return event;
     }
 }

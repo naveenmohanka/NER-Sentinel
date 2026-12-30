@@ -7,7 +7,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object ApiClient {
-    val apiService: ApiService by lazy {
+    private val retrofit: Retrofit by lazy {
         val client = OkHttpClient.Builder()
             .addInterceptor { chain ->
                 val token = AccessSession.token
@@ -23,6 +23,10 @@ object ApiClient {
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(ApiService::class.java)
+    }
+
+    val apiService: ApiService by lazy { retrofit.create(ApiService::class.java) }
+    val alerts: com.kiit.nersentinel.alerts.AlertApi by lazy {
+        retrofit.create(com.kiit.nersentinel.alerts.AlertApi::class.java)
     }
 }

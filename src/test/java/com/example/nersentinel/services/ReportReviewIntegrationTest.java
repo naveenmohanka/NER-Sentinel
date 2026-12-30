@@ -44,6 +44,8 @@ class ReportReviewIntegrationTest {
         when(decoder.decode("reader")).thenReturn(token("reports.read"));
         when(decoder.decode("writer")).thenReturn(token("reports.write"));
         when(decoder.decode("partial")).thenReturn(token("reports.review"));
+        when(decoder.decode("officer")).thenReturn(token("alerts.manage"));
+        when(decoder.decode("citizen")).thenReturn(token("alerts.receive"));
         when(decoder.decode("both")).thenReturn(token("reports.read reports.review"));
         report = """
             {"client_report_id":"%s","device_id":"mobile","report_type":"LANDSLIDE",
@@ -138,6 +140,21 @@ class ReportReviewIntegrationTest {
         assertEquals(200, result.statusCode());
         assertEquals("operator-1", json(result).get("reviewer").asString());
         assertEquals(409, send(id + "/clearances", "both", release).statusCode());
+    }
+
+    @Test
+    void alertScopesAreSeparated() throws Exception {
+        String base = "http://localhost:" + port + "/api/v1/alerts";
+        for (String endpoint : List.of("", "/inbox")) {
+            var plain = HttpRequest.newBuilder(URI.create(base + endpoint)).build();
+            assertEquals(401, client.send(plain, HttpResponse.BodyHandlers.ofString()).statusCode());
+            for (String role : List.of("reader", "officer", "citizen")) {
+                var req = HttpRequest.newBuilder(URI.create(base + endpoint))
+                    .header("Authorization", "Bearer " + role).build();
+                boolean allowed = endpoint.isEmpty() ? role.equals("officer") : role.equals("citizen");
+                assertEquals(allowed ? 200 : 403, client.send(req, HttpResponse.BodyHandlers.ofString()).statusCode());
+            }
+        }
     }
 
     @Test

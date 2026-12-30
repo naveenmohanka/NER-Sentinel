@@ -17,7 +17,11 @@ public class ReportReviewService {
 
     private final JdbcTemplate jdbc;
 
-    public ReportReviewService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    private final com.example.nersentinel.alerts.AlertService alerts;
+    public ReportReviewService(JdbcTemplate jdbc, com.example.nersentinel.alerts.AlertService alerts) {
+        this.jdbc = jdbc;
+        this.alerts = alerts;
+    }
 
     public List<Decision> history(String id) {
         requireReport(id, false);
@@ -67,6 +71,8 @@ public class ReportReviewService {
         } catch (DuplicateKeyException concurrentWrite) {
             throw conflict();
         }
+        var source = jdbc.queryForMap("SELECT zone_id, report_type FROM field_reports WHERE report_id = ?", id);
+        alerts.onReview(id, decision.revision(), decision.status(), (String) source.get("zone_id"), (String) source.get("report_type"));
         return decision;
     }
 
