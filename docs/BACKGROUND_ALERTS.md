@@ -26,6 +26,41 @@ It does not prove device delivery.
    `alerts.receive` to read notices. The subscription uses the pilot topic
    `ner_sentinel_pilot`.
 
+## Check one Android debug device
+
+Use your own authorized test device with the pilot debug app installed and Google
+Play services available. Enable background notifications in the app, finish any
+draft and leave the device unlocked. Instrumentation restarts the app process.
+Use Python 3.10 or newer, the Android SDK, the same debug signing key as the
+installed build and the Google Cloud CLI with local ADC for an authorized sender.
+
+From the repository root, replace SERIAL with the exact value from `adb devices`.
+
+```sh
+python tools/device_push.py --serial SERIAL
+python tools/device_push.py --serial SERIAL --send
+```
+
+The first command only validates. The second repeats validation, then requests
+one short-lived data message for that installation. The tool builds and installs
+the companion test APK `com.kiit.nersentinel.test` and leaves it installed for
+reuse. It does not install the main app, change the subscription, create a database
+notice or send to the pilot topic. The test APK asks the SDK for the current device
+address, which goes through a temporary ADB loopback connection to the local tool.
+The Google access token stays on the computer. Neither value is printed or saved
+by the tool. Use a trusted machine and USB connection.
+
+- VALIDATED means Firebase accepted a dry run.
+- ACCEPTED means Firebase accepted a send request.
+- POSTED means Android reported an active notification matching the test ID.
+  The standard prompt asks you to check the inbox. The inbox itself is unchanged.
+- NOT OBSERVED means the notification could not be confirmed within 60 seconds.
+  A late delivery or quick dismissal is possible. Check the tablet before retrying.
+
+This exercises the Android data-message handler while instrumentation runs.
+Separately test the backend, pilot topic, and background or idle delivery on an
+isolated project before relying on the full workflow.
+
 ## Operations
 
 With `alerts.manage`, GET `/api/v1/alerts/delivery` returns up to 100 outbox
