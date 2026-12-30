@@ -156,6 +156,47 @@ class FieldScreensTest {
         capture("tablet-report")
     }
 
+    @Test @Config(qualifiers = "w700dp-h980dp-port-xhdpi")
+    fun tabletHomeKeepsReportingAheadOfActiveNotices() {
+        val notice = InboxAlert("test", "Test zone", 1789506000000L,
+            mapOf("en" to "Pilot exercise. Road blockage reported in the test zone."))
+        show {
+            Column {
+                Box(Modifier.weight(1f)) {
+                    HomeScreen(rows, AlertFeed(InboxState.Current, listOf(notice)), "en", {}, {}, {})
+                }
+                BottomTabs(Page.Home) {}
+            }
+        }
+        ui.onNodeWithText("Report an Incident").assertIsDisplayed()
+        ui.onNodeWithText("1 active notice").assertIsDisplayed()
+        capture("tablet-home")
+    }
+
+    @Test @Config(qualifiers = "w700dp-h540dp-land-xhdpi")
+    fun landscapeKeepsBothInputsAvailableWithoutScrolling() {
+        show { ReportForm(ReportDraft(), {}, {}, {}, {}, {}, {}) }
+        ui.onNodeWithText("Road blockage").assertIsDisplayed()
+        ui.onNodeWithText("Use current location").assertIsDisplayed()
+        capture("landscape-report")
+    }
+
+    @Test @Config(qualifiers = "w360dp-h780dp-port-xhdpi")
+    fun recentItemOpensThatReportOnANarrowPhone() {
+        var opened = 0L
+        show(true) {
+            Column {
+                Box(Modifier.weight(1f)) {
+                    HomeScreen(rows.take(2), AlertFeed(InboxState.Current), "en", {}, {}, {}, { opened = it })
+                }
+                BottomTabs(Page.Home) {}
+            }
+        }
+        capture("home-night")
+        ui.onNodeWithText("Crack spotted").performScrollTo().performClick()
+        ui.runOnIdle { assertEquals(2L, opened) }
+    }
+
     @Test fun savedReportShowsQueuedInsteadOfClaimingDelivery() {
         var history = false
         show { ReportReceipt(sample, {}, { history = true }) }

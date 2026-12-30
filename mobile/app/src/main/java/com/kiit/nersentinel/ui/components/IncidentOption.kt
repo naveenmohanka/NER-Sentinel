@@ -23,16 +23,18 @@ val incidentKinds = listOf(
 )
 
 @Composable
-fun IncidentOption(kind: IncidentKind, chosen: Boolean, enabled: Boolean, select: () -> Unit) {
+fun IncidentOption(kind: IncidentKind, chosen: Boolean, enabled: Boolean, roomy: Boolean, select: () -> Unit) {
     val fill = if (chosen) palette.primaryContainer else palette.surface
     Row(Modifier.fillMaxWidth().background(fill)
         .selectable(chosen, enabled = enabled, role = Role.RadioButton, onClick = select)
-        .padding(horizontal = 16.dp, vertical = 12.dp),
+        .padding(horizontal = 16.dp, vertical = if (roomy) 18.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Symbol(kind.symbol, 25.dp, palette.primary)
+        if (roomy) IconTile(kind.symbol, fill = if (chosen) palette.surface else palette.secondaryContainer)
+        else Symbol(kind.symbol, 25.dp, palette.primary)
         Column(Modifier.weight(1f)) {
             Text(kind.title, style = type.titleMedium)
-            Hint(kind.detail)
+            if (roomy) Text(kind.detail, style = type.bodyMedium, color = palette.onSurfaceVariant)
+            else Hint(kind.detail)
         }
         Box(Modifier.size(22.dp).then(if (chosen) Modifier.background(palette.primary, CircleShape)
             else Modifier.border(1.5.dp, palette.outline, CircleShape)), contentAlignment = Alignment.Center) {

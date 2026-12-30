@@ -44,49 +44,53 @@ fun ReportIncidentScreen(vm: ReportViewModel, back: () -> Unit) {
 @Composable
 fun ReportForm(input: ReportDraft, back: () -> Unit, select: (String) -> Unit,
                locate: () -> Unit, addPhoto: () -> Unit, removePhoto: () -> Unit, save: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        PageHeader("Report an Incident", back)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp).padding(bottom = 16.dp)) {
-            Row(Modifier.fillMaxWidth().background(palette.tertiaryContainer, fieldShape).padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Symbol(Mark.Info, 20.dp, palette.onTertiaryContainer)
-                Text("Report only from a safe place. This does not call emergency services.",
-                    style = type.bodySmall, color = palette.onTertiaryContainer)
-            }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (maxWidth >= 580.dp) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Stack fields on tall tablets so the last control stays close to Submit.
+        val wide = maxWidth >= 600.dp
+        val split = wide && maxHeight < 890.dp
+        val roomy = wide && !split
+        Column(Modifier.fillMaxSize()) {
+            PageHeader("Report an Incident", back)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp).padding(bottom = 16.dp)) {
+                Row(Modifier.fillMaxWidth().background(palette.tertiaryContainer, fieldShape).padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Symbol(Mark.Info, 20.dp, palette.onTertiaryContainer)
+                    Text("Report only from a safe place. This does not call emergency services.",
+                        style = if (roomy) type.bodyMedium else type.bodySmall, color = palette.onTertiaryContainer)
+                }
+                if (split) {
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                         Column(Modifier.weight(1f)) { IncidentTypes(input, select) }
                         Column(Modifier.weight(1f)) { Attachments(input, locate, addPhoto, removePhoto) }
                     }
                 } else {
-                    Column {
-                        IncidentTypes(input, select)
-                        Attachments(input, locate, addPhoto, removePhoto)
-                    }
+                    if (roomy) Spacer(Modifier.height(12.dp))
+                    IncidentTypes(input, select, roomy)
+                    if (roomy) Spacer(Modifier.height(12.dp))
+                    Attachments(input, locate, addPhoto, removePhoto)
                 }
             }
-        }
-        Surface(color = palette.surface, shadowElevation = 5.dp) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(input.error ?: input.prompt, Modifier.fillMaxWidth(), style = type.bodySmall,
-                    color = if (input.error == null) palette.onSurfaceVariant else palette.error,
-                    textAlign = TextAlign.Center)
-                PrimaryAction(if (input.saving) "Saving…" else "Submit report", input.ready, save)
+            Surface(color = palette.surface, shadowElevation = 5.dp) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(input.error ?: input.prompt, Modifier.fillMaxWidth(), style = type.bodySmall,
+                        color = if (input.error == null) palette.onSurfaceVariant else palette.error,
+                        textAlign = TextAlign.Center)
+                    PrimaryAction(if (input.saving) "Saving…" else "Submit report", input.ready, save)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun IncidentTypes(input: ReportDraft, select: (String) -> Unit) {
+private fun IncidentTypes(input: ReportDraft, select: (String) -> Unit, roomy: Boolean = false) {
     Heading("What happened?")
     Panel(Modifier.selectableGroup()) {
         incidentKinds.forEachIndexed { index, item ->
-            if (index > 0) HorizontalDivider(Modifier.padding(start = 54.dp))
-            IncidentOption(item, input.kind == item.code, !input.saving) { select(item.code) }
+            if (index > 0) HorizontalDivider(Modifier.padding(start = if (roomy) 74.dp else 54.dp))
+            IncidentOption(item, input.kind == item.code, !input.saving, roomy) { select(item.code) }
         }
     }
 }

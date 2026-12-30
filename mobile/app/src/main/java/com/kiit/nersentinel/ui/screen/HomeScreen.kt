@@ -74,16 +74,17 @@ private fun Masthead(activeAlerts: Boolean, inbox: () -> Unit, report: () -> Uni
             } else {
                 Spacer(Modifier.fillMaxWidth().height(32.dp).background(sky))
             }
+            val wide = maxWidth >= 600.dp && !short
             val offset = if (short) 8.dp else height * .75f
             Box(Modifier.padding(start = 18.dp, end = 18.dp, top = offset, bottom = 12.dp)) {
-                ReportBanner(report)
+                ReportBanner(report, wide)
             }
         }
     }
 }
 
 @Composable
-private fun ReportBanner(onClick: () -> Unit) {
+private fun ReportBanner(onClick: () -> Unit, wide: Boolean) {
     val shape = RoundedCornerShape(24.dp)
     Surface(onClick = onClick, color = Beacon, contentColor = Color.White,
         modifier = Modifier.fillMaxWidth().shadow(10.dp, shape, ambientColor = Beacon,
@@ -100,16 +101,16 @@ private fun ReportBanner(onClick: () -> Unit) {
                     drawCircle(line, d, Offset(size.width * 1.12f, size.height * .93f), style = s)
                 }
             }
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 18.dp),
+            Column(Modifier.padding(horizontal = 14.dp, vertical = if (wide) 28.dp else 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Symbol(Mark.Beacon, 36.dp, Color.White)
+                Symbol(Mark.Beacon, if (wide) 46.dp else 36.dp, Color.White)
                 Spacer(Modifier.height(6.dp))
-                Text("Report an Incident", style = type.headlineSmall, textAlign = TextAlign.Center)
+                Text("Report an Incident", style = if (wide) type.headlineMedium else type.headlineSmall, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Symbol(Mark.Offline, 17.dp, Color.White)
                     Spacer(Modifier.width(6.dp))
-                    Text("Works offline", style = type.labelMedium)
+                    Text("Works offline", style = if (wide) type.labelLarge else type.labelMedium)
                 }
             }
         }

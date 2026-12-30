@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -100,17 +101,23 @@ fun ReportHistory(
 @Composable
 fun ReportLine(entry: IncidentReport, click: () -> Unit, expanded: Boolean? = null) {
     val kind = incidentKinds.find { it.code == entry.reportType }
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = click)
-        .padding(horizontal = 14.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconTile(kind?.symbol ?: Mark.Pin)
-        Column(Modifier.weight(1f)) {
-            Text(kind?.title ?: entry.reportType.replace('_', ' '), style = type.titleSmall)
-            Spacer(Modifier.height(3.dp))
-            Hint(reportDate(entry.timestamp))
+    val scale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = click)) {
+        val stack = maxWidth < 325.dp || scale > 1.15f
+        Row(Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconTile(kind?.symbol ?: Mark.Pin)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(kind?.title ?: entry.reportType.replace('_', ' '), style = type.titleSmall)
+                Hint(reportDate(entry.timestamp))
+                if (stack) {
+                    Spacer(Modifier.height(2.dp))
+                    StatusPill(entry.delivery())
+                }
+            }
+            if (!stack) StatusPill(entry.delivery())
+            if (expanded != null) Symbol(if (expanded) Mark.Up else Mark.Down, 16.dp, palette.onSurfaceVariant)
         }
-        StatusPill(entry.delivery())
-        if (expanded != null) Symbol(if (expanded) Mark.Up else Mark.Down, 16.dp, palette.onSurfaceVariant)
     }
 }
 
