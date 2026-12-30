@@ -29,8 +29,7 @@ fun IncidentOption(kind: IncidentKind, chosen: Boolean, enabled: Boolean, roomy:
         .selectable(chosen, enabled = enabled, role = Role.RadioButton, onClick = select)
         .padding(horizontal = 16.dp, vertical = if (roomy) 18.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        if (roomy) IconTile(kind.symbol, fill = if (chosen) palette.surface else palette.secondaryContainer)
-        else Symbol(kind.symbol, 25.dp, palette.primary)
+        IconTile(kind.symbol, fill = if (chosen) palette.surface else palette.secondaryContainer)
         Column(Modifier.weight(1f)) {
             Text(kind.title, style = type.titleMedium)
             if (roomy) Text(kind.detail, style = type.bodyMedium, color = palette.onSurfaceVariant)
