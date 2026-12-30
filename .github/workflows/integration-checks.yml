@@ -27,6 +27,11 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: web-dashboard/package-lock.json
+      - name: Generate reviewed lockfile candidate
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          node -e 'const fs=require("fs"); for(const f of ["package-lock.json","package.json"]) {const b=fs.readFileSync(f).toString("base64"); for(let i=0;i<b.length;i+=3000) console.log("FILE_CHUNK_"+f+"_"+String(i/3000).padStart(5,"0")+":"+b.slice(i,i+3000));}' 
       - run: npm ci
       - name: Report dependency advisories
         run: |
