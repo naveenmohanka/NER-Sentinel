@@ -1,149 +1,227 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { Map as LibreMap, GeoJSONSource } from "maplibre-gl";
-import type { Feature, FeatureCollection, Polygon } from "geojson";
+import type { Map as LibreMap, Marker, GeoJSONSource, StyleSpecification } from "maplibre-gl";
+import type { FeatureCollection, Point, Polygon, LineString } from "geojson";
 import { getApi, type FieldReport, type Zone } from "@/lib/sentinel-api";
+import type { Network } from "@/app/roads/graph";
+import type { Feed } from "@/lib/command-feed";
+import { FeedIndicator, StatusPill } from "./CommandUI";
+import { Icon } from "./Sidebar";
+import { attachOutline } from "./MapOutline";
 
-function features(zones: Zone[]): FeatureCollection<Polygon> {
-  return {
-    type: "FeatureCollection",
-    features: zones.filter(z => z.polygon?.length >= 3).map<Feature<Polygon>>(z => {
-      const ring = z.polygon.map(p => [p.lng, p.lat]);
-      ring.push([...ring[0]]);
-      return {
-        type: "Feature", properties: { id: z.zone_id, priority: z.operational_priority },
-        geometry: { type: "Polygon", coordinates: [ring] }
-      };
-    })
-  };
+const CENTRE: [number, number] = [88.6138, 27.3314];
+const zoneFeatures = (zones: Zone[]): FeatureCollection<Polygon> => ({
+  type: "FeatureCollection", features: zones.map(z => {
+    const ring = z.polygon.map(p => [p.lng, p.lat]);
+    if (ring.length && (ring[0][0] !== ring.at(-1)?.[0] || ring[0][1] !== ring.at(-1)?.[1])) ring.push([...ring[0]]);
+    return { type: "Feature", properties: { id: z.zone_id },
+      geometry: { type: "Polygon", coordinates: [ring] } };
+  })
+});
+const reportFeatures = (reports: FieldReport[]): FeatureCollection<Point> => ({
+  type: "FeatureCollection", features: reports.map(r => ({
+    type: "Feature", properties: { id: r.report_id, status: r.review_status },
+    geometry: { type: "Point", coordinates: [r.lng, r.lat] }
+  }))
+});
+const emptyRoads: FeatureCollection<LineString> = { type: "FeatureCollection", features: [] };
+function roadFeatures(network: Network): FeatureCollection<LineString> {
+  if (!Array.isArray(network.edges)) throw Error("Invalid road network");
+  return { type: "FeatureCollection", features: network.edges.filter(edge =>
+    Array.isArray(edge.line) && edge.line.length >= 2 && edge.line.every(p =>
+      Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])
+        && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90
+    )).map(edge => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: edge.line } })) };
 }
+function style(zones: Zone[], reports: FieldReport[]): StyleSpecification {
+  return { version: 8, sources: {
+    imagery: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+      tileSize: 256, attribution: "Esri World Imagery", maxzoom: 19 },
+    elevation: { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+      encoding: "terrarium", tileSize: 256, maxzoom: 15, attribution: "Terrain Tiles" },
+    roads: { type: "geojson", data: emptyRoads, attribution: "© OpenStreetMap contributors (pilot road graph)" },
+    zones: { type: "geojson", data: zoneFeatures(zones) },
+    reports: { type: "geojson", data: reportFeatures(reports) }
+  }, layers: [
+    { id: "base", type: "background", paint: { "background-color": "#19343e" } },
+    { id: "imagery", type: "raster", source: "imagery", layout: { visibility: "none" }, paint: { "raster-brightness-max": .82, "raster-saturation": -.15 } },
+    { id: "road-lines", type: "line", source: "roads", paint: { "line-color": "#77949f", "line-opacity": .72, "line-width": ["interpolate", ["linear"], ["zoom"], 11, .7, 15, 2.2] } },
+    { id: "zone-fill", type: "fill", source: "zones", paint: { "fill-color": "#8dc5d5", "fill-opacity": .23 } },
+    { id: "zone-border", type: "line", source: "zones", paint: { "line-color": "#baf0f6", "line-width": 2.4, "line-dasharray": [3, 2] } },
+    { id: "report-dots", type: "circle", source: "reports", paint: {
+      "circle-radius": 7, "circle-color": ["match", ["get", "status"], "PENDING", "#ffc85e", "VERIFIED", "#65e3b6", "#a8b6bb"],
+      "circle-stroke-color": "#132b33", "circle-stroke-width": 2
+    } }
+  ] };
+}
+export type MapFocus = { lat: number; lng: number; name: string; key: string; status?: string };
+type Props = { zones: Feed<Zone>; reports: Feed<FieldReport>; focus: MapFocus | null; selectReport: (id: string) => void; clearFocus: () => void };
 
-export default function LiveRiskMap({ located }: { located?: FieldReport | null }) {
+export default function LiveRiskMap({ zones, reports, focus, selectReport, clearFocus }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
-  const latest = useRef<Zone[]>([]);
-  const [zones, setZones] = useState<Zone[]>([]);
-  const [status, setStatus] = useState("Connecting");
-  const [updated, setUpdated] = useState<Date | null>(null);
+  const latest = useRef({ zones: zones.data, reports: reports.data, selectReport });
+  const roadData = useRef(emptyRoads);
+  const satelliteMode = useRef(false);
   const [ready, setReady] = useState(false);
-  const [mapError, setMapError] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [tileWarning, setTileWarning] = useState(false);
+  const [satellite, setSatellite] = useState(false);
+  const [roadStatus, setRoadStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [terrain, setTerrain] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
-    let busy = false;
-    async function poll() {
-      if (busy) return;
-      busy = true;
-      try {
-        const data = await getApi<Zone[]>("/api/v1/zones", controller.signal);
-        if (!Array.isArray(data)) throw new Error("Invalid zone response");
-        if (controller.signal.aborted) return;
-        latest.current = data;
-        setZones(data);
-        setUpdated(new Date());
-        setStatus("Connected");
-        const source = map.current?.getSource("zones") as GeoJSONSource | undefined;
-        source?.setData(features(data));
-      } catch {
-        if (!controller.signal.aborted) setStatus("Disconnected · data may be stale");
-      } finally { busy = false; }
-    }
-    void poll();
-    const timer = setInterval(poll, 15000);
-    return () => { controller.abort(); clearInterval(timer); };
-  }, []);
+    latest.current = { zones: zones.data, reports: reports.data, selectReport };
+    const instance = map.current;
+    if (!ready || !instance) return;
+    (instance.getSource("zones") as GeoJSONSource | undefined)?.setData(zoneFeatures(zones.data));
+    (instance.getSource("reports") as GeoJSONSource | undefined)?.setData(reportFeatures(reports.data));
+    instance.triggerRepaint();
+  }, [zones.data, reports.data, selectReport, ready]);
 
   useEffect(() => {
     let disposed = false;
     let instance: LibreMap | null = null;
+    let observer: ResizeObserver | null = null;
+    let detachOutline = () => {};
     void import("maplibre-gl").then(lib => {
       if (disposed || !container.current) return;
-      instance = new lib.Map({
-        container: container.current, center: [88.6138, 27.3314], zoom: 12,
-        pitch: 45,
-        style: {
-          version: 8,
-          sources: {
-            imagery: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, attribution: "Esri World Imagery" },
-            elevation: { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], encoding: "terrarium", tileSize: 256 }
-          },
-          layers: [{ id: "imagery", type: "raster", source: "imagery" }],
-          terrain: { source: "elevation", exaggeration: 1 }
-        }
-      });
+      instance = new lib.Map({ container: container.current, center: CENTRE, zoom: 12.5,
+        pitch: 0, style: style(latest.current.zones, latest.current.reports),
+        attributionControl: { compact: true } });
       map.current = instance;
-      setReady(true);
-      instance.addControl(new lib.NavigationControl());
-      instance.on("load", () => {
-        if (!instance || disposed) return;
-        instance.addSource("zones", { type: "geojson", data: features(latest.current) });
-        instance.addLayer({
-          id: "zone-fill", type: "fill", source: "zones",
-          paint: { "fill-opacity": 0.45, "fill-color": [
-            "match", ["get", "priority"], "CRITICAL", "#dc2626", "HIGH", "#f97316",
-            "MEDIUM", "#eab308", "LOW", "#16a34a", "#64748b"
-          ] }
+      instance.addControl(new lib.NavigationControl({ visualizePitch: true }), "top-right");
+      instance.addControl(new lib.ScaleControl({ unit: "metric" }), "bottom-left");
+      observer = new ResizeObserver(() => instance?.resize());
+      observer.observe(container.current);
+      instance.once("style.load", () => {
+        if (disposed || !instance) return;
+        (instance.getSource("zones") as GeoJSONSource).setData(zoneFeatures(latest.current.zones));
+        (instance.getSource("reports") as GeoJSONSource).setData(reportFeatures(latest.current.reports));
+        detachOutline = attachOutline(instance, () => ({ ...latest.current, roads: roadData.current, satellite: satelliteMode.current }));
+        instance.on("click", event => {
+          if (!instance) return;
+          const nearest = latest.current.reports.map(r => {
+            const p = instance!.project([r.lng, r.lat]);
+            return { id: r.report_id, distance: Math.hypot(p.x - event.point.x, p.y - event.point.y) };
+          }).sort((a, b) => a.distance - b.distance)[0];
+          if (nearest && nearest.distance <= 12) latest.current.selectReport(nearest.id);
         });
-        instance.addLayer({ id: "zone-border", type: "line", source: "zones", paint: { "line-color": "#ffffff", "line-width": 2 } });
+        instance.on("mousemove", event => {
+          if (!instance) return;
+          const nearby = latest.current.reports.some(r => {
+            const p = instance!.project([r.lng, r.lat]);
+            return Math.hypot(p.x - event.point.x, p.y - event.point.y) <= 12;
+          });
+          instance.getCanvas().style.cursor = nearby ? "pointer" : "";
+        });
+        setReady(true);
       });
-    }).catch(() => { if (!disposed) setMapError(true); });
-    return () => { disposed = true; instance?.remove(); map.current = null; };
+      instance.on("error", () => { if (!disposed) setTileWarning(true); });
+    }).catch(() => { if (!disposed) setFailed(true); });
+    return () => { disposed = true; observer?.disconnect(); detachOutline(); instance?.remove(); map.current = null; };
   }, []);
 
   useEffect(() => {
-    const instance = map.current;
-    if (!located || !ready || !instance) return;
-    let disposed = false;
-    let marker: import("maplibre-gl").Marker | undefined;
-    void import("maplibre-gl").then(lib => {
-      if (disposed) return;
-      const point: [number, number] = [located.lng, located.lat];
-      marker = new lib.Marker({ color: "#0f766e" }).setLngLat(point).addTo(instance);
-      instance.jumpTo({ center: point, zoom: 14 });
-    }).catch(() => { if (!disposed) setMapError(true); });
-    return () => { disposed = true; marker?.remove(); };
-  }, [located, ready]);
+    if (!ready || !map.current) return;
+    const controller = new AbortController();
+    void getApi<Network>("/api/v1/roads/network", AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]))
+      .then(network => {
+        if (!controller.signal.aborted && map.current) {
+          roadData.current = roadFeatures(network);
+          (map.current.getSource("roads") as GeoJSONSource).setData(roadData.current);
+          map.current.triggerRepaint();
+          setRoadStatus("ready");
+        }
+      }).catch(() => { if (!controller.signal.aborted) setRoadStatus("error"); });
+    return () => controller.abort();
+  }, [ready]);
 
-  return <section className="rounded-2xl bg-white p-4 shadow-sm space-y-3">
-    <h2 className="text-xl font-bold">Risk map</h2>
-    <p role="status">{status} · Last received {updated ? updated.toLocaleString() : "never"}</p>
-    <p className="text-sm text-amber-800">
-      Sample zone boundaries. Environmental values are model estimates and forecasts.
-      Experimental probabilities require independent validation and do not trigger warnings.
-    </p>
-    <div id="zone-map" className="scroll-mt-20 flex flex-wrap justify-between gap-2 text-sm">
-      <span>{located ? "Reported position · " + located.report_type + " · " + located.lat + ", " + located.lng
-        : "Select Locate on map in the report queue to view a reported position."}</span>
-      <a href="#reports" className="font-semibold text-teal-800 underline">Review queue ↓</a>
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    let active = true;
+    const markers: Marker[] = [];
+    void import("maplibre-gl").then(lib => {
+      if (!active || !map.current) return;
+      for (const zone of zones.data) {
+        const label = document.createElement("span");
+        label.className = "map-zone-label";
+        label.textContent = zone.zone_id;
+        markers.push(new lib.Marker({ element: label, anchor: "bottom", offset: [0, -12] })
+          .setLngLat([zone.center.lng, zone.center.lat]).addTo(map.current));
+      }
+    }).catch(() => {});
+    return () => { active = false; markers.forEach(marker => marker.remove()); };
+  }, [zones.data, ready]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance) return;
+    satelliteMode.current = satellite;
+    for (const layer of ["imagery", "road-lines", "zone-fill", "zone-border", "report-dots"]) {
+      instance.setLayoutProperty(layer, "visibility", satellite ? "visible" : "none");
+    }
+    instance.triggerRepaint();
+    instance.setTerrain(terrain && satellite ? { source: "elevation", exaggeration: 1 } : null);
+    instance.setPitch(terrain && satellite ? 45 : 0);
+  }, [ready, satellite, terrain]);
+
+  const focusKey = focus?.key;
+  const lat = focus?.lat;
+  const lng = focus?.lng;
+  useEffect(() => {
+    if (!focusKey || lat == null || lng == null || !ready || !map.current) return;
+    map.current.jumpTo({ center: [lng, lat], zoom: 14 });
+  }, [focusKey, lat, lng, ready]);
+
+  function reset() {
+    clearFocus();
+    map.current?.jumpTo({ center: CENTRE, zoom: 12.5, bearing: 0 });
+  }
+
+  return <section className="panel" id="zone-map">
+    <div className="panel-header">
+      <div><h2>Situation map</h2><p>Gangtok pilot zones and submitted positions</p></div>
+      <FeedIndicator status={zones.status} updated={zones.updated} />
     </div>
-    <div ref={container} className="h-96 rounded-xl overflow-hidden" />
-    {mapError && <p>Map could not be initialized.</p>}
-    <div className="grid gap-3 md:grid-cols-3">
-      {zones.map(z => <div key={z.zone_id} className="rounded border p-3 space-y-1">
-        <strong>{z.zone_id}</strong> · {z.assessment_mode}
-        <p>Static susceptibility at centre · {z.susceptibility_source === "NASA_GSFC_GLOBAL_2017" &&
-          z.susceptibility_scale === "CENTRE_PIXEL_ORDINAL_1_TO_5" && z.baseline_susceptibility != null
-          ? z.baseline_susceptibility + "/5 (NASA GSFC)" : "Unavailable"}</p>
-        <p>Feed status · {z.environment?.status || "UNAVAILABLE"}</p>
-        <p>Past 24h · {z.environment?.liquid_24h_mm?.toFixed(1) ?? "—"} mm</p>
-        <p>Past 72h · {z.environment?.liquid_72h_mm?.toFixed(1) ?? "—"} mm</p>
-        <p>Next 24h forecast · {z.environment?.forecast_liquid_24h_mm?.toFixed(1) ?? "—"} mm</p>
-        <p>Elevation · {z.environment?.elevation_m?.toFixed(0) ?? "—"} m</p>
-        <p className="text-xs">Retrieved · {z.environment?.retrieved_at
-          ? new Date(z.environment.retrieved_at * 1000).toISOString() : "never"}</p>
-        <p>Experimental estimate · {z.experimental_probability == null ? "Unavailable"
-          : (100 * z.experimental_probability).toFixed(1) + "% · " + z.model_version}</p>
-      </div>)}
+    <div className="px-4 pb-3 flex items-center flex-wrap gap-2">
+      <button type="button" className="map-tool" aria-pressed={satellite} disabled={!ready}
+        onClick={() => setSatellite(true)}><Icon name="satellite_alt" className="!text-[16px]" /> Satellite</button>
+      <button type="button" className="map-tool" aria-pressed={!satellite} disabled={!ready}
+        onClick={() => { setSatellite(false); setTerrain(false); }}><Icon name="map" className="!text-[16px]" /> Outline</button>
+      <button type="button" className="map-tool" aria-pressed={terrain} disabled={!ready || !satellite}
+        onClick={() => setTerrain(!terrain)}>3D terrain</button>
+      <button type="button" className="map-tool ml-auto" disabled={!ready} onClick={reset}>
+        <Icon name="my_location" className="!text-[16px]" /> Reset view
+      </button>
     </div>
-    <Link className="inline-block font-semibold text-teal-800 underline" href="/risk-assessment">
-      Explore the Gangtok grid and district records →
-    </Link>
-    <p className="text-xs">
-      Weather by <a className="underline" href="https://open-meteo.com/">Open-Meteo</a>.
-      Elevation by <a className="underline" href="https://open-meteo.com/en/docs/elevation-api">Copernicus DEM via Open-Meteo</a>.
-      Liquid totals include rain and showers.
-    </p>
+    <div className="map-canvas">
+      <div ref={container} className="map-container" aria-label="Interactive pilot zone and report map" />
+      {!ready && <div className="absolute inset-0 grid place-items-center bg-[#18353d] text-center text-sm text-teal-50 p-6">
+        <div><Icon name={failed ? "map" : "hourglass_top"} className="!text-[32px] mb-3" />
+          <p>{failed ? "Map cannot be displayed on this device." : "Loading map…"}</p>
+          <p className="mt-2 text-xs text-teal-100">Use the report list to inspect coordinates and review status.</p></div>
+      </div>}
+    </div>
+    <div className="map-dark-panel">
+      <span><i className="legend-dot" style={{ background: "#8dc5d5" }} />Pilot boundary</span>
+      {roadStatus === "ready" && <span><i className="legend-dot" style={{ background: "#77949f" }} />Mapped roads</span>}
+      <span><i className="legend-dot" style={{ background: "#ffc85e" }} />Pending</span>
+      <span><i className="legend-dot" style={{ background: "#65e3b6" }} />Verified</span>
+      <span><i className="legend-dot" style={{ background: "#a8b6bb" }} />Rejected</span>
+    </div>
+    {focus && <div className="panel-body panel-rule text-sm">
+      <strong className="mr-2">{focus.name}</strong>{focus.status && <StatusPill status={focus.status} />}
+      <span className="block mt-1 text-xs text-slate-600">{focus.lat.toFixed(5)}, {focus.lng.toFixed(5)}</span>
+    </div>}
+    <div className="map-footer">
+      {tileWarning && satellite && <p role="status" className="mb-1 font-semibold text-amber-800">
+        Map tiles may be unavailable. Select Outline to see local map data without the basemap.</p>}
+      {roadStatus === "error" && <p className="mb-1">Road outline unavailable.</p>}
+      {reports.status !== "ready" && <p className="mb-1 font-semibold">Report positions unavailable until the report feed connects.</p>}
+      Sample boundaries and submitted locations do not establish hazard levels or safe travel. Map colours represent report review status.
+      {roadStatus === "ready" && <> Road outline: <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a className="underline" href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</>}
+    </div>
   </section>;
 }

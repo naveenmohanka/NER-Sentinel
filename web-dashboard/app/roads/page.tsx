@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import Sidebar from "@/components/Sidebar";
-import TopNavbar from "@/components/TopNavbar";
+import { PageHeading, EmptyState } from "@/components/CommandUI";
 import { apiBase, apiHeaders, getApi } from "@/lib/sentinel-api";
 import { buildMap, routeNames, type Network, type Plan } from "./graph";
 import RoadDiagram from "./RoadDiagram";
@@ -63,8 +62,8 @@ function Planner({ network }: { network: Network }) {
   }, [from, to, network.sourceHash, attempt]);
 
   return <>
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <section className="min-w-0 space-y-4 rounded-2xl bg-white p-5 shadow-sm">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <section className="panel space-y-4 p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-bold">Road endpoints</h2>
           <button className="text-sm font-bold text-teal-800 underline"
@@ -72,7 +71,7 @@ function Planner({ network }: { network: Network }) {
         </div>
         {(["from", "to"] as const).map(end => <label key={end} className="block text-sm font-semibold">
           {end === "from" ? "A · Start" : "B · Destination"}
-          <select className="mt-1 block w-full truncate rounded-lg border border-slate-300 bg-white p-2 font-normal"
+          <select className="form-control mt-1 truncate font-normal"
             value={ends[end]} onChange={e => change({ ...ends, [end]: e.target.value })}>
             {data.stops.map(s => <option key={s.id} value={s.id}
               disabled={s.id === (end === "from" ? to : from)}>{s.label}</option>)}
@@ -102,7 +101,7 @@ function Planner({ network }: { network: Network }) {
           <p className="text-sm">Pending blockage reports near the pilot area · {plan.pending}</p>
         </div>}
       </section>
-      <section className="min-w-0 rounded-2xl bg-white p-4 shadow-sm">
+      <section className="panel p-4">
         <RoadDiagram data={data} plan={plan} from={from} to={to} active={active}
           change={(key, id) => change({ ...ends, [key]: id })} />
         <p className="mt-3 text-xs text-slate-600">
@@ -113,7 +112,7 @@ function Planner({ network }: { network: Network }) {
         </p>
       </section>
     </div>
-    {plan && <section className="space-y-3 rounded-2xl bg-white p-5 text-sm shadow-sm">
+    {plan && <section className="panel space-y-3 p-5 text-sm">
       <h2 className="text-lg font-bold">Active blockage reports · {plan.closures.length}</h2>
       <p>All segments within {plan.radiusMetres} m of a verified report are excluded. A reopened report keeps its previous
         exclusion until resolved. Only reported closures are covered. Automatic refresh every 20 seconds.</p>
@@ -140,24 +139,12 @@ export default function RoadsPage() {
       }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, []);
-  return <div className="flex min-h-screen">
-    <div className="hidden md:block"><Sidebar /></div>
-    <div className="min-w-0 flex-1">
-      <TopNavbar title="Road planning" />
-      <main className="mx-auto max-w-6xl space-y-5 p-3 md:p-7">
-        <div>
-          <p className="text-sm font-bold text-teal-800">SIKKIM · PILOT NETWORK</p>
-          <h1 className="my-1 text-3xl font-bold tracking-tight">Gangtok road planner</h1>
-          <p className="text-sm text-slate-700">Compare distances between mapped road nodes. The initial pair is an example.
-            Coverage is partial. Confirm access and conditions with local authorities before travel.</p>
-        </div>
-        <p className="rounded-xl bg-amber-100 p-3 text-sm text-amber-950">
-          Planning exercise only. No live traffic, terrain hazard assessment or emergency navigation.
-        </p>
-        {failed ? <p role="alert">Road network unavailable. <button className="underline"
-          onClick={() => window.location.reload()}>Retry</button></p> :
-          network ? <Planner network={network} /> : <p role="status">Loading the road network…</p>}
-      </main>
-    </div>
-  </div>;
+  return <>
+    <PageHeading title="Gangtok road planner" description="Compare distances between mapped road nodes. Coverage is partial; confirm travel conditions with local authorities." />
+    <div className="notice mb-5">Planning exercise only. No live traffic, terrain hazard assessment or emergency navigation. The initial endpoints are an example.</div>
+    {failed ? <div className="panel p-4"><EmptyState icon="cloud_off" title="Road network unavailable">
+      <button className="btn" onClick={() => window.location.reload()}>Retry</button>
+    </EmptyState></div> : network ? <div className="section-stack"><Planner network={network} /></div> :
+      <div className="panel p-4"><EmptyState icon="hourglass_top" title="Loading road network…" /></div>}
+  </>;
 }

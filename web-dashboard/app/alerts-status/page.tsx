@@ -2,122 +2,142 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Sidebar from "@/components/Sidebar";
-import TopNavbar from "@/components/TopNavbar";
 import { apiBase, apiHeaders } from "@/lib/sentinel-api";
+import { useAlerts, timeLabel, type PilotAlert } from "@/lib/command-feed";
+import { EmptyState, FeedIndicator, FeedProblem, Metric, PageHeading, StatusPill } from "@/components/CommandUI";
+import { Icon } from "@/components/Sidebar";
 
-type Alert = {
-  id: string; zone: string; status: string; version: number; createdAt: number; expiresAt: number;
-  acknowledgements: number; reportId: string; messages: Record<string, string>;
-};
 type Event = { revision: number; status: string; actor: string; reason: string; event_at: number };
+const filters = ["ALL", "PENDING", "APPROVED", "CANCELLED", "EXPIRED"] as const;
 
-export default function AlertsPage() {
-  const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [selected, select] = useState<string | null>(null);
-  const [history, setHistory] = useState<Event[]>([]);
+function AlertActions({ alert, refresh, result }: { alert: PilotAlert; refresh: () => void; result: (s: string) => void }) {
+  const [history, setHistory] = useState<Event[] | null>(null);
+  const [historyError, failHistory] = useState(false);
   const [reason, setReason] = useState("");
-  const [language, setLanguage] = useState("en");
-  const [notice, setNotice] = useState("");
-  const [attempt, refresh] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [attempt, reload] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    let disposed = false;
-    async function load() {
-      try {
-        const response = await fetch(apiBase + "/api/v1/alerts", {
-          headers: apiHeaders(), cache: "no-store",
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)])
-        });
-        if (!response.ok) throw Error(response.status === 401 || response.status === 403
-          ? "Officer access required. Set a token with alerts.manage in Settings." : "Alert queue unavailable.");
-        const rows: Alert[] = await response.json();
-        if (!Array.isArray(rows)) throw Error("Invalid alert queue.");
-        if (!disposed) setAlerts(rows);
-      } catch (e) {
-        if (!disposed) { setAlerts([]); select(null); setNotice(e instanceof Error ? e.message : "Queue unavailable."); }
-      }
-    }
-    void load();
-    const timer = setInterval(() => void load(), 15000);
-    return () => { disposed = true; controller.abort(); clearInterval(timer); };
-  }, [attempt]);
-  useEffect(() => {
-    if (!selected) return;
-    const controller = new AbortController();
-    void fetch(apiBase + "/api/v1/alerts/" + selected + "/history", {
-      headers: apiHeaders(), cache: "no-store", signal: controller.signal
-    }).then(r => { if (!r.ok) throw Error(); return r.json(); })
-      .then((rows: Event[]) => { if (!controller.signal.aborted) setHistory(rows); })
-      .catch(() => { if (!controller.signal.aborted) setNotice("History unavailable."); });
+    void fetch(apiBase + "/api/v1/alerts/" + encodeURIComponent(alert.id) + "/history", {
+      headers: apiHeaders(), cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)])
+    }).then(async response => {
+      if (!response.ok) throw Error();
+      const events: unknown = await response.json();
+      if (!Array.isArray(events)) throw Error();
+      if (!controller.signal.aborted) setHistory(events);
+    }).catch(() => { if (!controller.signal.aborted) failHistory(true); });
     return () => controller.abort();
-  }, [selected, attempt]);
+  }, [alert.id, alert.version, attempt]);
 
-  async function act(alert: Alert, action: "APPROVE" | "CANCEL") {
-    if (!reason.trim() || busy) return;
+  async function act(action: "APPROVE" | "CANCEL") {
+    if (!reason.trim() || busy || history == null || historyError) return;
     setBusy(true);
     try {
-      const r = await fetch(apiBase + "/api/v1/alerts/" + alert.id + "/actions", {
+      const response = await fetch(apiBase + "/api/v1/alerts/" + encodeURIComponent(alert.id) + "/actions", {
         method: "POST", headers: { ...apiHeaders(), "Content-Type": "application/json" },
         signal: AbortSignal.timeout(12000),
         body: JSON.stringify({ action, reason: reason.trim(), version: alert.version })
       });
-      if (!r.ok) throw Error(r.status === 409 ? "Alert changed or expired. Review the latest history."
-        : "Action failed. Check your access and refresh.");
-      setNotice(action === "APPROVE" ? "Approved for the app inbox." : "Alert cancelled.");
-      setReason(""); setHistory([]); refresh(n => n + 1);
-    } catch (e) { setNotice(e instanceof Error ? e.message : "Check the alert history before retrying."); refresh(n => n + 1); }
-    finally { setBusy(false); }
+      if (!response.ok) throw Error(response.status === 409
+        ? "The alert changed or expired. Review its latest history."
+        : "Action was not confirmed. Check access and refresh before retrying.");
+      result(action === "APPROVE" ? "Approved for the app inbox." : "Alert cancelled.");
+      setReason(""); setHistory(null); reload(n => n + 1);
+    } catch (error) {
+      result(error instanceof Error ? error.message : "Check the alert history before retrying.");
+      setHistory(null); reload(n => n + 1);
+    } finally { setBusy(false); refresh(); }
   }
 
-  return <div className="flex min-h-screen">
-    <div className="hidden md:block"><Sidebar /></div>
-    <div className="min-w-0 flex-1"><TopNavbar title="Alerts & Status" />
-      <main className="mx-auto max-w-4xl space-y-4 p-4 md:p-8">
-        <h1 className="text-3xl font-bold">Officer alert review</h1>
-        <p className="text-sm text-slate-700">Verified field reports in the pilot zones create candidates.
-          Approval publishes a six-hour in-app notice. Check the source report before acting.</p>
-        <div className="flex flex-wrap gap-4 text-sm font-semibold text-teal-800">
-          <Link href="/" className="underline">Field reports</Link>
-          <Link href="/settings" className="underline">Settings</Link>
-          <button className="underline" onClick={() => refresh(n => n + 1)}>Refresh</button>
-        </div>
-        {notice && <p role="status" className="rounded-lg bg-amber-100 p-3">{notice}</p>}
-        {!alerts.length && <p>No alerts loaded.</p>}
-        {alerts.map(a => <article key={a.id} className="space-y-3 rounded-xl bg-white p-5 shadow-sm">
-          <h2 className="font-bold">{a.zone} · {a.status}</h2>
-          <p className="text-xs text-slate-600">Created {new Date(a.createdAt).toLocaleString()} ·
-            Expires {new Date(a.expiresAt).toLocaleString()} · Acknowledged {a.acknowledgements}</p>
-          <p className="text-xs text-slate-600">Source report {a.reportId}</p>
-          <Link href="/#reports" className="text-sm text-teal-800 underline">Inspect field reports</Link>
-          <label className="text-sm">Message language{" "}
-            <select className="rounded border p-1" value={language} onChange={e => setLanguage(e.target.value)}>
-              <option value="en">English</option><option value="hi">Hindi</option><option value="ne">Nepali</option>
-            </select>
-          </label>
-          <p>{a.messages[language]}</p>
-          <button className="text-teal-800 underline" onClick={() => {
-            select(selected === a.id ? null : a.id); setHistory([]); setReason("");
-          }}>{selected === a.id ? "Close review" : "Review history and actions"}</button>
-          {selected === a.id && <div className="space-y-3 border-t pt-3">
-            <ol>{history.map(e => <li key={e.revision} className="my-2 text-sm">
-              {e.status} · {e.actor} · {new Date(e.event_at).toLocaleString()}<p>{e.reason}</p>
-            </li>)}</ol>
-            {["PENDING", "APPROVED"].includes(a.status) && <>
-              <label className="block text-sm">Reason
-                <textarea className="block w-full rounded border p-2" maxLength={500}
-                  value={reason} onChange={e => setReason(e.target.value)} />
-              </label>
-              {a.status === "PENDING" && <button disabled={!reason.trim() || busy}
-                className="rounded bg-teal-800 px-3 py-2 text-white disabled:opacity-50"
-                onClick={() => void act(a, "APPROVE")}>Approve in-app notice</button>}
-              <button disabled={!reason.trim() || busy} className="ml-2 rounded border px-3 py-2 disabled:opacity-50"
-                onClick={() => void act(a, "CANCEL")}>Cancel alert</button>
-            </>}
-          </div>}
-        </article>)}
-      </main>
+  return <div className="panel-rule p-4 space-y-4">
+    <div><h3 className="font-bold text-sm">Review history</h3>
+      {historyError ? <div className="mt-2 text-sm text-red-800">History unavailable. <button className="text-link"
+        onClick={() => { setHistory(null); failHistory(false); reload(n => n + 1); }}>Retry</button></div>
+        : history == null ? <p className="mt-2 text-sm text-slate-600" role="status">Loading review history…</p>
+        : !history.length ? <p className="mt-2 text-sm text-slate-600">No decisions recorded.</p>
+        : <ol className="mt-2 space-y-2">{history.map(event => <li key={event.revision} className="rounded-lg bg-slate-50 p-3 text-sm">
+          <div className="flex flex-wrap gap-2 items-center"><StatusPill status={event.status} /><span className="text-xs text-slate-600">{timeLabel(event.event_at)}</span></div>
+          <p className="mt-2 wrap-anywhere">{event.reason}</p><p className="text-xs text-slate-600 mt-1">Reviewer · {event.actor}</p>
+        </li>)}</ol>}
     </div>
+    {["PENDING", "APPROVED"].includes(alert.status) && <div className="space-y-3">
+      <label className="field-label">Decision reason
+        <textarea rows={3} className="form-control" maxLength={500} placeholder="Record the verification checks or reason for cancellation."
+          value={reason} disabled={busy} onChange={e => setReason(e.target.value)} />
+      </label>
+      <p className="text-xs text-slate-600">Approval publishes a pilot notice in the app and can queue background delivery if enabled on the server.</p>
+      <div className="flex flex-wrap gap-2">
+        {alert.status === "PENDING" && <button className="btn btn-primary" disabled={!reason.trim() || busy || history == null || historyError}
+          onClick={() => void act("APPROVE")}><Icon name="check_circle" /> Approve in-app notice</button>}
+        <button className="btn" disabled={!reason.trim() || busy || history == null || historyError}
+          onClick={() => void act("CANCEL")}><Icon name="cancel" /> Cancel alert</button>
+      </div>
+    </div>}
   </div>;
+}
+
+export default function AlertsPage() {
+  const feed = useAlerts();
+  const [filter, setFilter] = useState<typeof filters[number]>("ALL");
+  const [selected, select] = useState<string | null>(null);
+  const [language, setLanguage] = useState("en");
+  const [notice, setNotice] = useState("");
+  const visible = feed.data.filter(a => filter === "ALL" || a.status === filter);
+  const count = (status?: string) => feed.status === "ready" ? feed.data.filter(a => !status || a.status === status).length : "—";
+
+  return <>
+    <PageHeading title="Officer alert review" description="Review candidates from verified pilot-zone reports. Publication is an explicit officer decision.">
+      <Link href="/#reports" className="btn"><Icon name="fact_check" /> Field reports</Link>
+      <button className="btn" type="button" onClick={feed.refresh}><Icon name="refresh" /> Refresh</button>
+    </PageHeading>
+    <div className="metric-grid">
+      <Metric label="Alert records" value={count()} icon="notifications" detail="Connected alert queue" tone="blue" />
+      <Metric label="Pending" value={count("PENDING")} icon="pending_actions" detail="Not published" tone="amber" />
+      <Metric label="Approved" value={count("APPROVED")} icon="campaign" detail="Approved in-app notices" />
+      <Metric label="Cancelled" value={count("CANCELLED")} icon="cancel" detail="Cancelled notices" tone="slate" />
+    </div>
+    <div className="notice mb-5">Check the source report before approval. A pilot notice is not a validated emergency warning or a dispatch order.</div>
+    <section className="panel">
+      <div className="panel-header"><div><h2>Alert queue</h2><p>Messages and decision history</p></div>
+        <FeedIndicator status={feed.status} updated={feed.updated} /></div>
+      <div className="px-4 pb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="filter-tabs" aria-label="Alert status">
+          {filters.map(status => <button type="button" key={status} aria-pressed={filter === status}
+            onClick={() => { setFilter(status); select(null); }}>
+            {status === "ALL" ? "All" : status.charAt(0) + status.slice(1).toLowerCase()} · {count(status === "ALL" ? undefined : status)}
+          </button>)}
+        </div>
+        <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">Language
+          <select className="form-control !w-auto" value={language} onChange={e => setLanguage(e.target.value)}>
+            <option value="en">English</option><option value="hi">Hindi</option><option value="ne">Nepali</option>
+          </select>
+        </label>
+      </div>
+      {notice && <p role="status" className="mx-4 mb-3 notice">{notice}</p>}
+      {feed.status !== "ready" ? <div className="panel-body panel-rule"><FeedProblem status={feed.status} subject="alert queue" retry={feed.refresh} /></div>
+        : !visible.length ? <div className="panel-body panel-rule"><EmptyState icon="notifications_none" title="No matching alerts" detail="No alerts returned for this filter." /></div>
+        : <div className="panel-rule p-4 space-y-3">
+          {visible.map(a => <article key={a.id} className="rounded-xl border border-slate-200">
+            <div className="p-4">
+              <div className="flex flex-wrap gap-2 items-center">
+                <span className="report-icon"><Icon name="notifications_active" /></span>
+                <div className="flex-1 min-w-0"><div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-bold">{a.zone}</h3><StatusPill status={a.status} /></div>
+                  <p className="text-xs text-slate-600 mt-1">Acknowledged · {a.acknowledgements} · Created {timeLabel(a.createdAt)}</p></div>
+              </div>
+              <p className="rounded-lg bg-slate-50 p-3 mt-3 text-sm leading-relaxed whitespace-pre-wrap">{a.messages[language] || a.messages.en}</p>
+              <p className="mt-2 text-xs text-slate-600 wrap-anywhere">Expires {timeLabel(a.expiresAt)} · Source report {a.reportId}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link className="btn" href="/#reports"><Icon name="fact_check" /> Source reports</Link>
+                <button type="button" className="btn btn-primary" aria-expanded={selected === a.id}
+                  onClick={() => { select(selected === a.id ? null : a.id); setNotice(""); }}>
+                  {selected === a.id ? "Close review" : "Review history and actions"}
+                </button>
+              </div>
+            </div>
+            {selected === a.id && <AlertActions key={a.id + ":" + a.version} alert={a} refresh={feed.refresh} result={setNotice} />}
+          </article>)}
+        </div>}
+    </section>
+  </>;
 }

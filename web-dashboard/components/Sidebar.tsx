@@ -3,84 +3,44 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-interface NavItem {
-  label: string;
-  icon: string;
-  href: string;
-}
-
-const navItems: NavItem[] = [
-  { label: "Dashboard", icon: "dashboard", href: "/" },
-  { label: "Live Situation", icon: "public", href: "/live-situation" },
-  { label: "Risk Assessment", icon: "monitoring", href: "/risk-assessment" },
-  { label: "Road Planning", icon: "route", href: "/roads" },
-  { label: "Report Hazard", icon: "report_problem", href: "/report-hazard" },
-  { label: "Response Coordination", icon: "groups", href: "/response-coordination" },
-  { label: "Alerts & Status", icon: "notifications_active", href: "/alerts-status" },
-  { label: "Settings", icon: "settings", href: "/settings" },
+export const navigation = [
+  { label: "Overview", href: "/", icon: "dashboard", group: "Monitoring" },
+  { label: "Live situation", href: "/live-situation", icon: "public", group: "Monitoring" },
+  { label: "Risk assessment", href: "/risk-assessment", icon: "monitoring", group: "Monitoring" },
+  { label: "Road planning", href: "/roads", icon: "route", group: "Operations" },
+  { label: "Report hazard", href: "/report-hazard", icon: "report_problem", group: "Operations" },
+  { label: "Response coordination", href: "/response-coordination", icon: "groups", group: "Operations" },
+  { label: "Alerts & status", href: "/alerts-status", icon: "notifications_active", group: "Operations" },
+  { label: "Connection settings", href: "/settings", icon: "settings", group: "Workspace" },
 ];
 
-export default function Sidebar() {
-  const pathname = usePathname();
+export function Icon({ name, className = "" }: { name: string; className?: string }) {
+  return <span aria-hidden="true" className={"material-symbols-outlined " + className}>{name}</span>;
+}
 
-  return (
-    <aside className="w-[260px] min-w-[260px] bg-[#131b2e] text-white flex flex-col justify-between h-screen overflow-y-auto sticky top-0 border-r border-[#263352] z-30 select-none">
-      {/* Brand Header */}
-      <div>
-        <div className="px-5 pt-6 pb-5 flex items-center gap-3">
-          <span
-            className="material-symbols-outlined text-white text-[32px]"
-            style={{ fontVariationSettings: "'FILL' 1" }}
-          >
-            shield
-          </span>
-          <div>
-            <h1 className="text-xl font-bold text-white tracking-tight leading-tight">
-              NER-Sentinel
-            </h1>
-            <p className="text-xs text-[#7c839b] font-medium tracking-wide">
-              Emergency Response
-            </p>
-          </div>
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="px-2.5 space-y-1 mt-2">
-          {navItems.map((item) => {
-            const isActive =
-              item.href === "/"
-                ? pathname === "/"
-                : item.href !== "#" && pathname.startsWith(item.href);
-
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
-                  isActive
-                    ? "bg-[#3d4b68] text-white shadow-sm"
-                    : "text-[#8f9bb3] hover:text-white hover:bg-white/10"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[20px]">
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+export default function Sidebar({ mobileOpen = false, close }: { mobileOpen?: boolean; close?: () => void }) {
+  const path = usePathname();
+  return <aside className={"command-sidebar " + (mobileOpen ? "mobile-open" : "")} id="command-navigation">
+    <Link href="/" className="sidebar-brand" onClick={close}>
+      <span className="brand-symbol"><Icon name="shield" /></span>
+      <span><strong>NER Sentinel</strong><small>Disaster intelligence</small></span>
+    </Link>
+    <nav className="sidebar-navigation" aria-label="Main navigation">
+      {["Monitoring", "Operations", "Workspace"].map(group => <div key={group} className="nav-group">
+        <p>{group}</p>
+        {navigation.filter(item => item.group === group).map(item => <Link
+          key={item.href} href={item.href} className={path === item.href ? "active" : ""}
+          aria-current={path === item.href ? "page" : undefined} onClick={close}>
+          <Icon name={item.icon} /><span>{item.label}</span>
+        </Link>)}
+      </div>)}
+    </nav>
+    <div className="sidebar-bottom">
+      <div className="workspace-scope"><Icon name="location_on" /><div><strong>Gangtok, Sikkim</strong><small>Pilot coverage area</small></div></div>
+      <div className="sidebar-guidance">
+        <p>Research workspace. No emergency dispatch capability.</p>
+        <a href="https://www.sikkim.gov.in/" target="_blank" rel="noreferrer">Official state guidance <Icon name="open_in_new" /></a>
       </div>
-
-      <div className="m-3 rounded-lg border border-slate-700 bg-slate-800 p-4">
-        <p className="text-sm font-semibold">Prototype workspace</p>
-        <p className="mt-1 text-xs leading-5 text-slate-300">
-          This dashboard cannot dispatch responders. Refer to local authorities for official instructions.
-        </p>
-        <a href="https://www.sikkim.gov.in/" className="mt-3 inline-block text-xs text-teal-200 underline">
-          Government of Sikkim
-        </a>
-      </div>
-    </aside>
-  );
+    </div>
+  </aside>;
 }

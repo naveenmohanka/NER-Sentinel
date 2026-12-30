@@ -13,7 +13,7 @@ export default function Susceptibility({ grid, anchor }: { grid: Grid; anchor: [
   const [col, row] = cell;
   const value = rows[row][col];
 
-  return <section className="rounded-2xl bg-white p-5 shadow-sm">
+  return <section className="panel p-5">
     <h2 className="text-lg font-bold">Static susceptibility</h2>
     <p className="mb-4 text-sm text-slate-600">NASA GSFC · 30 arcseconds · North up</p>
     <div className="mx-auto max-w-sm text-xs tabular-nums">

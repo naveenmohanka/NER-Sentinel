@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Sidebar from "@/components/Sidebar";
-import TopNavbar from "@/components/TopNavbar";
+import { EmptyState, PageHeading } from "@/components/CommandUI";
 import { getApi } from "@/lib/sentinel-api";
 import Susceptibility, { type Grid } from "./Susceptibility";
 
@@ -30,7 +29,7 @@ function Archive({ data }: { data: Evidence }) {
   const run = data.runs[index];
   const records = data.records.filter(r => (r.event_day ?? r.published) === run.day);
   const peak = Math.max(1, ...data.runs.flatMap(r => r.hourly_mm));
-  return <section className="rounded-2xl bg-white p-5 shadow-sm">
+  return <section className="panel p-5">
     <h2 className="text-lg font-bold">District records &amp; weather archive</h2>
     <p className="mt-1 text-sm text-slate-600">Choose a date. When the event date is unknown, entries appear under publication date.</p>
     <label className="my-4 block text-sm font-medium">Reference date
@@ -95,23 +94,21 @@ function EvidenceView() {
     }).catch(() => { if (!disposed) setFailed(true); }).finally(() => clearTimeout(timer));
     return () => { disposed = true; clearTimeout(timer); controller.abort(); };
   }, [attempt]);
-  if (failed) return <p role="alert">Archive unavailable. <button className="underline" onClick={() => {
-    setFailed(false); retry(n => n + 1);
-  }}>Try again</button></p>;
-  if (!data) return <p role="status">Loading Gangtok records…</p>;
+  if (failed) return <div className="panel p-4"><EmptyState icon="cloud_off" title="Archive unavailable">
+    <button className="btn" onClick={() => { setFailed(false); retry(n => n + 1); }}>Try again</button>
+  </EmptyState></div>;
+  if (!data) return <div className="panel p-4"><EmptyState icon="hourglass_top" title="Loading Gangtok records…" /></div>;
   return <>
-    <div>
-      <p className="text-sm font-semibold text-teal-800">SIKKIM · Snapshot {dateLabel(data.retrieved)}</p>
-      <h1 className="mt-1 text-3xl font-bold tracking-tight">Gangtok landslide records</h1>
-      <p className="mt-2">{data.records.length} entries from {Object.keys(data.sources).length} district releases.
-        Only {data.records.filter(r => r.event_day).length} entries have a documented event date.
-        Historical reference only. No current hazard assessment or dispatch.</p>
+    <div className="notice">
+      Snapshot {dateLabel(data.retrieved)} · {data.records.length} entries from {Object.keys(data.sources).length} district releases.
+      Only {data.records.filter(r => r.event_day).length} entries have a documented event date.
+      Historical reference only. No current hazard assessment or dispatch.
     </div>
     <div className="grid items-start gap-5 xl:grid-cols-2">
       <Archive data={data} />
       <Susceptibility grid={data.grid} anchor={data.anchor} />
     </div>
-    <section className="rounded-2xl bg-white p-5 shadow-sm">
+    <section className="panel p-5">
       <h2 className="text-lg font-bold">Geological Survey of India · Sikkim corridor maps</h2>
       <p className="mb-4 text-sm text-slate-600">These 1:10,000 susceptibility sheets open separately from the NASA grid.</p>
       <div className="grid gap-3 md:grid-cols-2">
@@ -123,11 +120,8 @@ function EvidenceView() {
 }
 
 export default function RiskAssessmentPage() {
-  return <div className="flex min-h-screen">
-    <div className="hidden md:block"><Sidebar /></div>
-    <div className="min-w-0 flex-1">
-      <TopNavbar title="Risk Assessment" />
-      <main className="mx-auto max-w-6xl space-y-5 p-4 md:p-8"><EvidenceView /></main>
-    </div>
-  </div>;
+  return <>
+    <PageHeading title="Risk assessment" description="Explore Gangtok district records, archived model precipitation and static landslide susceptibility." />
+    <div className="section-stack"><EvidenceView /></div>
+  </>;
 }
