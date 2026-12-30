@@ -20,16 +20,16 @@ import com.kiit.nersentinel.worker.SyncScheduler
 @Composable
 fun SettingsScreen(back: () -> Unit, language: String, changeLanguage: (String) -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Settings", back)
+        PageHeader("Settings", back, "Preferences and connections")
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             NotificationPanel()
-            Heading("Notice language")
+            SectionTitle(Mark.Bell, "Notice language", "Choose the language for pilot messages.")
             LanguageChoice(language, changeLanguage)
             Hint("Applies to messages in pilot alerts.")
-            Heading("Connection")
+            SectionTitle(Mark.Lock, "Connection", "Manage your pilot session.")
             SessionControls()
-            Heading("About this pilot")
+            SectionTitle(Mark.Info, "About this pilot", "Usage and privacy information.")
             Panel {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("NER Sentinel", style = type.titleMedium)
