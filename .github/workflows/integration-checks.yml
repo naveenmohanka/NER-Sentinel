@@ -28,6 +28,10 @@ jobs:
           cache: npm
           cache-dependency-path: web-dashboard/package-lock.json
       - run: npm ci
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const a=require("./npm-audit.json"); for(const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,range:v.range,fix:v.fixAvailable}))'
       - run: npm run build
   android:
     runs-on: ubuntu-latest
