@@ -27,11 +27,21 @@ internal fun reportDate(time: Long): String =
 @Composable
 fun ReportHistory(
     reports: List<IncidentReport>, onBack: () -> Unit, newReport: () -> Unit,
-    retry: (Long) -> Unit, openSettings: () -> Unit
+    retry: (Long) -> Unit, openSettings: () -> Unit, initialReport: Long? = null
 ) {
     var filter by rememberSaveable { mutableStateOf<Delivery?>(null) }
-    var expanded by rememberSaveable { mutableStateOf<Long?>(null) }
+    var expanded by rememberSaveable { mutableStateOf(initialReport) }
+    val list = rememberLazyListState()
     val rows = remember(reports, filter) { reports.filter { filter == null || it.delivery() == filter } }
+    var jumpTo by rememberSaveable { mutableStateOf(initialReport) }
+    LaunchedEffect(jumpTo, rows) {
+        val target = jumpTo ?: return@LaunchedEffect
+        val index = rows.indexOfFirst { it.id == target }
+        if (index >= 0) {
+            list.scrollToItem(index + 1)
+            jumpTo = null
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         PageHeader("My reports", onBack) { CircleAction(Mark.Plus, "Report an incident", newReport) }
         Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = 18.dp),
@@ -42,7 +52,7 @@ fun ReportHistory(
                     shape = CircleShape, modifier = Modifier.heightIn(min = 48.dp))
             }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp),
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Hint("Only reports saved on this device. Sent means the server received your report. Review is separate.")

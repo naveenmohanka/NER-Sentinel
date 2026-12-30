@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,13 @@ fun AlertInbox(
     feed: AlertFeed, language: String, changeLanguage: (String) -> Unit,
     onBack: () -> Unit, refresh: () -> Unit, settings: () -> Unit
 ) {
+    val app = LocalContext.current.applicationContext
+    val screen = remember { mutableStateOf(false) }
+    val notifier = remember { InboxNotifications(app) }
+    DisposableEffect(notifier) { onDispose { notifier.clear() } }
+    LaunchedEffect(feed.rows, screen.value) {
+        if (screen.value) notifier.update(feed.rows) else notifier.clear()
+    }
     val scope = rememberCoroutineScope()
     val seen = remember { mutableStateMapOf<String, Boolean>() }
     val sending = remember { mutableStateMapOf<String, Boolean>() }
@@ -108,7 +116,7 @@ fun AlertInbox(
                     }
                 }
             }
-            item { NotificationPanel(feed.rows) }
+            item { NotificationPanel(screen) }
         }
     }
 }

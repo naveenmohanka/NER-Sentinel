@@ -27,16 +27,19 @@ remain on an isolated test network.
 
 ## Android
 
-Open Alert inbox. Configure a session token with alerts.receive in Connection session
-for production. The screen refreshes every 15 seconds while open. Choose a language
-and acknowledge a notice. Screen notifications can be enabled explicitly and
-require Android notification permission on Android 13 and newer. They are removed
-when the inbox closes or the next refresh no longer returns the notice.
+Open Alerts from the bottom bar or the bell on Home. For production, open
+Settings → Connection session and enter a short-lived token with `alerts.receive`.
+Home and Alerts share a feed that checks every 15 seconds while visible. A
+connection failure is shown separately from a successful empty response.
+Choose English, Hindi or Nepali for notice messages. The choice is stored on
+the device. Tap Acknowledge to record receipt in the app.
 
-This pilot has no background push service, SMS, delivery guarantee, geofenced
-subscriptions or public warning authority. The inbox currently serves all pilot
-zones to authenticated recipients. Acknowledgement records an app action and does
-not establish delivery to a person. Use official channels for emergencies.
+Screen notifications apply to the open inbox. Background notifications are a
+separate opt-in in Alerts and Settings. They require a configured Firebase client
+and sender. See [background alert setup](BACKGROUND_ALERTS.md). Both use the
+Android notification permission on Android 13 and later. No SMS or guaranteed
+delivery is provided. The pilot covers all zones. Follow official channels
+for emergencies.
 
 ## Verification
 

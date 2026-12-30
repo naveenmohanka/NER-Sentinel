@@ -22,7 +22,8 @@ import com.kiit.nersentinel.ui.theme.*
 @Composable
 fun HomeScreen(
     reports: List<IncidentReport>, feed: AlertFeed, language: String,
-    report: () -> Unit, inbox: () -> Unit, history: () -> Unit
+    report: () -> Unit, inbox: () -> Unit, history: () -> Unit,
+    inspect: (Long) -> Unit = { history() }
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
@@ -40,7 +41,7 @@ fun HomeScreen(
                         Panel {
                             reports.take(3).forEachIndexed { index, entry ->
                                 if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                                ReportLine(entry, history)
+                                ReportLine(entry, { inspect(entry.id) })
                             }
                         }
                     }

@@ -6,9 +6,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
+import android.graphics.Canvas
+import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.kiit.nersentinel.alerts.*
 import com.kiit.nersentinel.model.IncidentReport
 import com.kiit.nersentinel.ui.*
@@ -28,7 +30,7 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w393dp-h852dp-port-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FieldScreensTest {
-    @get:Rule val ui = createComposeRule()
+    @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
 
     private val sample = IncidentReport(1, "sample", 27.3314, 88.6138, "road_blockage",
         timestamp = 1789506000000L)
@@ -45,7 +47,12 @@ class FieldScreensTest {
     }
     private fun capture(name: String) {
         val dir = File("build/reports/field-screens").apply { mkdirs() }
-        val bitmap = ui.onRoot().captureToImage().asAndroidBitmap()
+        val bitmap = ui.runOnIdle {
+            val view = ui.activity.findViewById<View>(android.R.id.content)
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
+                view.draw(Canvas(it))
+            }
+        }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 

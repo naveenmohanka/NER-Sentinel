@@ -46,6 +46,7 @@ fun SentinelApp(inboxRequested: Boolean, consumed: () -> Unit) {
     var page by rememberSaveable { mutableStateOf(Page.Home) }
     var previous by rememberSaveable { mutableStateOf(Page.Home) }
     var discard by rememberSaveable { mutableStateOf(false) }
+    var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     val screens = rememberSaveableStateHolder()
     val form = page == Page.Form
@@ -54,7 +55,13 @@ fun SentinelApp(inboxRequested: Boolean, consumed: () -> Unit) {
         previous = page
         page = next
     }
+    fun openHistory(id: Long? = null) {
+        detailId = id
+        screens.removeState(Page.History)
+        go(Page.History)
+    }
     fun finish(next: Page) {
+        detailId = null
         vm.reset()
         screens.removeState(Page.Form)
         screens.removeState(next)
@@ -88,11 +95,11 @@ fun SentinelApp(inboxRequested: Boolean, consumed: () -> Unit) {
                 screens.SaveableStateProvider(page) {
                     when (page) {
                         Page.Home -> HomeScreen(reports, feed, language, { go(Page.Form) },
-                            { go(Page.Alerts) }, { go(Page.History) })
+                            { go(Page.Alerts) }, { openHistory() }, { openHistory(it) })
                         Page.Alerts -> AlertInbox(feed, language, setLanguage, ::back, { refresh++ }) { go(Page.Settings) }
                         Page.Settings -> SettingsScreen(::back, language, setLanguage)
                         Page.History -> ReportHistory(reports, ::back, { go(Page.Form) },
-                            { vm.retryReport(app, it) }, { go(Page.Settings) })
+                            { vm.retryReport(app, it) }, { go(Page.Settings) }, detailId)
                         Page.Form -> {
                             val saved = vm.receipt
                             if (saved == null) ReportIncidentScreen(vm, ::back)

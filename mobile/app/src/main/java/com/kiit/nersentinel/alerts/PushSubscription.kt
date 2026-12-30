@@ -21,7 +21,7 @@ object PushSubscription {
         val messaging = FirebaseMessaging.getInstance()
         val task = if (enabled) messaging.subscribeToTopic(topic) else messaging.unsubscribeFromTopic(topic)
         task.addOnCompleteListener { result ->
-            if (result.isSuccessful && enabled(context) == enabled) p.edit().putBoolean("pending", false).apply()
+            if (result.isSuccessful && PushSubscription.enabled(context) == enabled) p.edit().putBoolean("pending", false).apply()
             done(result.isSuccessful)
         }
     }

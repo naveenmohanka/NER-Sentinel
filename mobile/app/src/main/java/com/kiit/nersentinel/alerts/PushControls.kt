@@ -21,13 +21,13 @@ import com.kiit.nersentinel.ui.components.*
 import com.kiit.nersentinel.ui.theme.type
 
 @Composable
-fun NotificationPanel(rows: List<InboxAlert>? = null) {
+fun NotificationPanel(screen: MutableState<Boolean>? = null) {
     val context = LocalContext.current
     val app = context.applicationContext
     val manager = remember { NotificationManagerCompat.from(app) }
     var allowed by remember { mutableStateOf(manager.areNotificationsEnabled()) }
     var requested by remember { mutableStateOf(false) }
-    var onScreen by remember { mutableStateOf(false) }
+    var onScreen by (screen ?: remember { mutableStateOf(false) })
     var background by remember { mutableStateOf(PushSubscription.enabled(app)) }
     var pending by remember { mutableStateOf(PushSubscription.pending(app)) }
     var busy by remember { mutableStateOf(false) }
@@ -64,13 +64,6 @@ fun NotificationPanel(rows: List<InboxAlert>? = null) {
             if (push) subscribe(true) else onScreen = true
         } else if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
-    if (rows != null) {
-        val notifier = remember { InboxNotifications(app) }
-        DisposableEffect(notifier) { onDispose { notifier.clear() } }
-        LaunchedEffect(rows, onScreen, allowed) {
-            if (onScreen && allowed) notifier.update(rows) else notifier.clear()
-        }
-    }
     Column {
         Heading("Notifications")
         Panel {
@@ -84,7 +77,7 @@ fun NotificationPanel(rows: List<InboxAlert>? = null) {
                     Text("Subscription pending · Retry")
                 }
             }
-            if (rows != null) {
+            if (screen != null) {
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 SwitchRow("Screen notifications", "Show notices only while this inbox is open.", onScreen, true) {
                     if (it) turnOn(false) else onScreen = false
