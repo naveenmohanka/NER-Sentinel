@@ -58,7 +58,7 @@ fun Heading(title: String, action: String? = null, onAction: () -> Unit = {}) {
 
 @Composable
 fun PageHeader(title: String, onBack: () -> Unit, subtitle: String? = null, action: @Composable () -> Unit = {}) {
-    Column(Modifier.fillMaxWidth().background(Color(0xFF123D42))) {
+    Column(Modifier.fillMaxWidth().background(Color(0xFF102D40))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CircleAction(Mark.Back, "Go back", onBack)
