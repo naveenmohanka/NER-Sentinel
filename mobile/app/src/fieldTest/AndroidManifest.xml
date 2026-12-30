@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application android:allowBackup="false" tools:replace="android:allowBackup">
+        <provider android:name="com.google.firebase.provider.FirebaseInitProvider"
+            tools:node="remove" />
+        <service android:name=".alerts.SentinelMessagingService" tools:node="remove" />
+    </application>
+</manifest>

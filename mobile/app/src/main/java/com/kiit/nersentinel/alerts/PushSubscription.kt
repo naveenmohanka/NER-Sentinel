@@ -1,6 +1,7 @@
 package com.kiit.nersentinel.alerts
 
 import android.content.Context
+import com.kiit.nersentinel.BuildConfig
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 
@@ -9,7 +10,7 @@ object PushSubscription {
     private fun prefs(context: Context) =
         context.getSharedPreferences("pilot_push", Context.MODE_PRIVATE)
 
-    fun available(context: Context): Boolean = FirebaseApp.getApps(context).isNotEmpty()
+    fun available(context: Context): Boolean = !BuildConfig.FIELD_TEST && FirebaseApp.getApps(context).isNotEmpty()
     fun enabled(context: Context): Boolean = prefs(context).getBoolean("enabled", false)
 
     fun pending(context: Context): Boolean = prefs(context).getBoolean("pending", false)

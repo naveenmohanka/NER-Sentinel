@@ -1,6 +1,7 @@
 package com.kiit.nersentinel.ui
 
 import android.content.Context
+import com.kiit.nersentinel.BuildConfig
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -91,6 +92,14 @@ fun SentinelApp(inboxRequested: Boolean, consumed: () -> Unit) {
             .imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing)
                 .background(if (page == Page.Home) sky else palette.background))
+            if (BuildConfig.FIELD_TEST) {
+                Surface(color = palette.tertiaryContainer, modifier = Modifier.fillMaxWidth()) {
+                    Text("FIELD TEST · Local server only · No live alerts",
+                        Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                        color = palette.onTertiaryContainer, style = type.labelMedium,
+                        textAlign = TextAlign.Center)
+                }
+            }
             Box(Modifier.widthIn(max = 700.dp).fillMaxWidth().weight(1f)) {
                 screens.SaveableStateProvider(page) {
                     when (page) {

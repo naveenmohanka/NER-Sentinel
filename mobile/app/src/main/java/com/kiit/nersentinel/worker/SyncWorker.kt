@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import com.kiit.nersentinel.data.local.DatabaseProvider
 import com.kiit.nersentinel.data.repository.IncidentRepository
 import com.kiit.nersentinel.network.ReportUploader
+import com.kiit.nersentinel.network.InvalidAttachmentException
 import kotlinx.coroutines.CancellationException
 
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -24,6 +25,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (invalid: InvalidAttachmentException) {
+                repository.markFailed(report.id, invalid.message ?: "Photo unavailable")
             } catch (error: Exception) {
                 retry = true
             }

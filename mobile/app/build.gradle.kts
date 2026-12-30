@@ -46,6 +46,7 @@ android {
         versionName = "1.0"
         val endpoint = providers.gradleProperty("NER_API_BASE_URL").orElse("http://10.0.2.2:8080/").get()
         buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")
+        buildConfigField("boolean", "FIELD_TEST", "false")
         manifestPlaceholders["allowCleartext"] = "false"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -54,6 +55,15 @@ android {
     buildTypes {
         debug {
             manifestPlaceholders["allowCleartext"] = "true"
+        }
+        // A separate installation with its own database and no live push path.
+        create("fieldTest") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".fieldtest"
+            versionNameSuffix = "-field-test"
+            matchingFallbacks += listOf("debug")
+            buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:18765/\"")
+            buildConfigField("boolean", "FIELD_TEST", "true")
         }
         release {
             isMinifyEnabled = false

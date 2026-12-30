@@ -14,6 +14,7 @@ import com.google.android.gms.tasks.CancellationTokenSource
 import com.kiit.nersentinel.data.repository.IncidentRepository
 import com.kiit.nersentinel.model.IncidentReport
 import com.kiit.nersentinel.network.LocalImageStorage
+import com.kiit.nersentinel.network.InstallationId
 import com.kiit.nersentinel.ui.screen.*
 import com.kiit.nersentinel.worker.SyncScheduler
 import kotlinx.coroutines.*
@@ -94,7 +95,8 @@ class ReportViewModel(private val repository: IncidentRepository) : ViewModel() 
                 localPhoto = input.photo?.let {
                     withContext(Dispatchers.IO) { LocalImageStorage.copyToAppStorage(app, Uri.parse(it)) }
                 }
-                report = IncidentReport(deviceId = "phone_001", reportType = kind,
+                val deviceId = withContext(Dispatchers.IO) { InstallationId.get(app) }
+                report = IncidentReport(deviceId = deviceId, reportType = kind,
                     lat = position.lat, lng = position.lng, imageUri = localPhoto?.toString())
                 repository.saveIncident(report)
             } catch (cancelled: CancellationException) {
@@ -102,7 +104,7 @@ class ReportViewModel(private val repository: IncidentRepository) : ViewModel() 
             } catch (_: Exception) {
                 withContext(Dispatchers.IO) { localPhoto?.path?.let { File(it).delete() } }
                 val message = if (input.photo != null && localPhoto == null)
-                    "Couldn’t read the photo. Replace or remove it and try again."
+                    "Couldn’t save the photo. Use a JPEG or PNG up to 10 MB, or remove it."
                 else "Couldn’t save the report. Check free space and try again."
                 draft = input.copy(error = message)
                 return@launch

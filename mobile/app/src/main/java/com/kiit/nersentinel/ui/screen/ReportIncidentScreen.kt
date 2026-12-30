@@ -37,7 +37,7 @@ fun ReportIncidentScreen(vm: ReportViewModel, back: () -> Unit) {
     ReportForm(vm.draft, back, vm::chooseKind, locate = {
         if (permissions.any { ContextCompat.checkSelfPermission(app, it) == PERMISSION_GRANTED }) vm.locate(app)
         else permission.launch(permissions)
-    }, addPhoto = { gallery.launch(arrayOf("image/*")) },
+    }, addPhoto = { gallery.launch(arrayOf("image/jpeg", "image/png")) },
         removePhoto = { vm.choosePhoto(null) }, save = { vm.submit(app) })
 }
 
@@ -122,7 +122,7 @@ private fun Attachments(input: ReportDraft, locate: () -> Unit, addPhoto: () -> 
         }
         TextButton(onClick = addPhoto, enabled = !input.saving) { Text("Replace photo") }
     } else {
-        FieldButton(Mark.Photo, "Attach a photo", "Optional · Choose from your gallery",
+        FieldButton(Mark.Photo, "Attach a photo", "Optional · JPEG or PNG, up to 10 MB",
             !input.saving, addPhoto)
     }
 }
