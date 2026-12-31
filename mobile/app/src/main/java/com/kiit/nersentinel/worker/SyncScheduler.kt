@@ -6,10 +6,11 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 
 object SyncScheduler {
 
-    fun schedule(context: Context) {
+    fun schedule(context: Context, resumeAuthFailures: Boolean = false) {
 
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(
@@ -20,6 +21,7 @@ object SyncScheduler {
         val request =
             OneTimeWorkRequestBuilder<SyncWorker>()
                 .setConstraints(constraints)
+                .setInputData(workDataOf("resume_auth_failures" to resumeAuthFailures))
                 .build()
 
         WorkManager

@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kiit.nersentinel.auth.OidcActivity
 import com.kiit.nersentinel.auth.OidcSession
+import com.kiit.nersentinel.worker.SyncScheduler
 import com.kiit.nersentinel.ui.theme.type
 
 @Composable
@@ -19,6 +20,7 @@ fun OidcConnectionControls() {
     var signedIn by remember { mutableStateOf(OidcSession.signedIn()) }
     val signIn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         signedIn = OidcSession.signedIn()
+        if (signedIn) SyncScheduler.schedule(context.applicationContext, resumeAuthFailures = true)
     }
     Panel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -12,6 +12,9 @@ import kotlinx.coroutines.CancellationException
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val repository = IncidentRepository(DatabaseProvider.getDatabase(applicationContext).incidentDao())
+        if (inputData.getBoolean("resume_auth_failures", false)) {
+            DatabaseProvider.getDatabase(applicationContext).incidentDao().resumeAuthFailures()
+        }
         var retry = false
         for (report in repository.getUnsyncedIncidents()) {
             try {
