@@ -13,9 +13,13 @@ public class DemoApplication {
         String profiles = System.getenv().getOrDefault("SPRING_PROFILES_ACTIVE", "");
         boolean render = java.util.Arrays.stream(profiles.split(","))
             .anyMatch(profile -> profile.trim().equals("render"));
+        boolean publicPreview = java.util.Arrays.stream(profiles.split(","))
+            .anyMatch(profile -> profile.trim().equals("public-preview"));
         if (render) {
             HostedSettings.validate(System.getenv("OIDC_ISSUER_URI"), System.getenv("OIDC_AUDIENCE"),
                 System.getenv("CORS_ORIGINS"));
+        }
+        if (render || publicPreview) {
             var database = HostedDatabase.properties(System.getenv("RENDER_DATABASE_URL"));
             application.addInitializers(context -> context.getEnvironment().getPropertySources()
                 .addFirst(new MapPropertySource("renderDatabase", database)));
