@@ -73,3 +73,10 @@ CREATE TABLE IF NOT EXISTS alert_push_outbox (
     UNIQUE (alert_id, revision)
 );
 CREATE INDEX IF NOT EXISTS idx_push_due ON alert_push_outbox(state, next_attempt);
+
+-- Optional durable evidence storage for PostgreSQL and H2.
+CREATE TABLE IF NOT EXISTS evidence_images (
+    image_key VARCHAR(160) PRIMARY KEY,
+    image_bytes BYTEA NOT NULL,
+    created_at BIGINT NOT NULL
+);
