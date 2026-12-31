@@ -6,6 +6,10 @@ After configuring a staging API with production security enabled, run:
 python tools/staging_smoke.py --base-url https://YOUR-STAGING-API
 ```
 
+For a sleeping staging service, add `--warmup-seconds 120`. The tool waits
+for the public zones endpoint before checking authentication. It retries only
+transient readiness failures, within the requested budget (maximum 300 seconds).
+
 Provide short-lived access tokens through the environment as
 `SENTINEL_SMOKE_READ_TOKEN` (reports.read) and
 `SENTINEL_SMOKE_ALERT_TOKEN` (alerts.receive). Use your secret manager or

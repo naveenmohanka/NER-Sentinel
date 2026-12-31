@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,20 +27,42 @@ def validate_base(value, allow_local=False):
     return value.rstrip("/")
 
 
-def fetch(base, path, token=""):
+def fetch(base, path, token="", timeout=20):
     headers = {"Accept": "application/json"}
     if token:
         headers["Authorization"] = "Bearer " + token
     request = urllib.request.Request(base + path, headers=headers, method="GET")
     opener = urllib.request.build_opener(NoRedirect)
     try:
-        with opener.open(request, timeout=20) as response:
+        with opener.open(request, timeout=timeout) as response:
             body = response.read(MAX_BYTES + 1)
             if len(body) > MAX_BYTES:
                 raise ValueError("Response exceeds size limit")
             return response.status, body
     except urllib.error.HTTPError as error:
         return error.code, b""
+
+
+def wait_until_ready(base, seconds):
+    """Retry only the public readiness request within the specified time budget."""
+    deadline = time.monotonic() + seconds
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        try:
+            status, body = fetch(base, "/api/v1/zones", timeout=min(20, remaining))
+            if status == 200:
+                return isinstance(json.loads(body), (list, dict))
+            if status not in (429, 502, 503, 504):
+                return False
+        except (OSError, urllib.error.URLError):
+            pass
+        except ValueError:
+            return False
+        remaining = deadline - time.monotonic()
+        if remaining > 0:
+            time.sleep(min(5, remaining))
 
 
 def check(base, read_token="", alert_token="", public_only=False):
@@ -73,9 +96,19 @@ def main():
     parser.add_argument("--base-url", required=True)
     parser.add_argument("--allow-local", action="store_true")
     parser.add_argument("--public-only", action="store_true")
+    parser.add_argument("--warmup-seconds", type=int, default=0,
+                        help="Wait up to this many seconds for public readiness")
     args = parser.parse_args()
+    if not 0 <= args.warmup_seconds <= 300:
+        parser.error("--warmup-seconds must be between 0 and 300")
     try:
         base = validate_base(args.base_url, args.allow_local)
+        if not args.public_only and not all(os.getenv(name, "").strip() for name in
+                ("SENTINEL_SMOKE_READ_TOKEN", "SENTINEL_SMOKE_ALERT_TOKEN")):
+            raise ValueError("Set SENTINEL_SMOKE_READ_TOKEN and SENTINEL_SMOKE_ALERT_TOKEN")
+        if args.warmup_seconds and not wait_until_ready(base, args.warmup_seconds):
+            print("FAIL public readiness", file=sys.stderr)
+            return 1
         results = check(base, os.getenv("SENTINEL_SMOKE_READ_TOKEN", "").strip(),
                         os.getenv("SENTINEL_SMOKE_ALERT_TOKEN", "").strip(), args.public_only)
     except ValueError as error:
