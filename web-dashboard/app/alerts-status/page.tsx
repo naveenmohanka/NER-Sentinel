@@ -97,8 +97,16 @@ export default function AlertsPage() {
       <Metric label="Approved" value={count("APPROVED")} icon="campaign" detail="Approved in-app notices" />
       <Metric label="Cancelled" value={count("CANCELLED")} icon="cancel" detail="Cancelled notices" tone="slate" />
     </div>
+    {feed.status === "ready" && feed.data.some(a => a.status === "PENDING") && <section className="pending-callout">
+      <span className="pending-callout-icon"><Icon name="notifications_active" /></span>
+      <div><strong>Pending notices need review</strong><p>Check the source report before deciding whether to publish.</p></div>
+      <button className="btn btn-primary" type="button" onClick={() => {
+        setFilter("PENDING"); select(null); setNotice("");
+        document.getElementById("alert-queue")?.scrollIntoView({ block: "start" });
+      }}>Review pending <Icon name="arrow_forward" /></button>
+    </section>}
     <div className="notice alert-guidance mb-5"><Icon name="info" /> <span>Check the source report before approval. A pilot notice is not a validated emergency warning or a dispatch order.</span></div>
-    <section className="panel">
+    <section className="panel" id="alert-queue">
       <div className="panel-header"><div><h2>Alert queue</h2><p>Messages and decision history</p></div>
         <FeedIndicator status={feed.status} updated={feed.updated} /></div>
       <div className="px-4 pb-4 flex flex-wrap items-center justify-between gap-3">

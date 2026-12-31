@@ -198,3 +198,39 @@ body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
 .preview-masthead { background: #2b1c24; border-bottom-color: #b5232b; }
 .preview-intro { background: linear-gradient(110deg, #fff, #fff0eb); border-color: #e9cfca; }
 .map-dark-panel { background: #30252d; }
+
+/* Public situation overview and officer review shortcuts */
+.preview-masthead { position: sticky; top: 0; z-index: 40; box-shadow: 0 3px 10px #281c2320; }
+.preview-brand { color: white; text-decoration: none; }
+.preview-nav { display: flex; gap: 6px; align-items: center; }
+.preview-nav a { color: #f1dedf; border-radius: 9px; padding: 9px 12px; font-size: 14px; font-weight: 650; text-decoration: none; }
+.preview-nav a:hover, .preview-nav a:focus-visible { background: #632d35; color: white; }
+.preview-intro { position: relative; overflow: hidden; border-left: 5px solid #b5232b; }
+.preview-intro .eyebrow { display: flex; align-items: center; gap: 5px; }
+.preview-intro .eyebrow .material-symbols-outlined { font-size: 17px; }
+.preview-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.preview-stat { display: flex; align-items: center; gap: 12px; padding: 16px; background: white; border: 1px solid #ded6d5; border-radius: 13px; }
+.preview-stat-icon, .pending-callout-icon { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 11px; background: #fce7e5; color: #a9232a; }
+.preview-stat div { display: grid; gap: 2px; }
+.preview-stat div span { font-size: 13px; color: #615b61; font-weight: 600; }
+.preview-stat strong { font-size: 22px; line-height: 1.25; color: #35252b; font-weight: 750; }
+.preview-caution { background: #fff5e3; }
+.preview-zone-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding: 0 18px 18px; }
+.preview-zone { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; border: 1px solid #ded6d5; border-radius: 12px; padding: 14px; background: #fffaf9; }
+.preview-zone-title { display: flex; align-items: center; gap: 9px; font-size: 16px; }
+.preview-zone p { font-size: 13px; color: #615b61; }
+.preview-zone .btn { margin-top: auto; }
+.pending-callout { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; padding: 15px 17px; margin-bottom: 16px; border: 1px solid #e9b5af; border-left: 4px solid #b5232b; border-radius: 12px; background: #fff0ed; }
+.pending-callout-icon { background: #b5232b; color: white; }
+.pending-callout div { flex: 1; min-width: 180px; }
+.pending-callout strong { color: #772027; font-size: 17px; }
+.pending-callout p { color: #714c50; font-size: 14px; }
+#overview, #pilot-zones, #alert-queue { scroll-margin-top: 90px; }
+@media (max-width: 760px) {
+  .preview-masthead-inner { flex-wrap: wrap; }
+  .preview-nav { order: 3; width: 100%; overflow-x: auto; }
+  .preview-summary, .preview-zone-grid { grid-template-columns: 1fr; }
+  .preview-stat { padding: 11px 13px; }
+  .preview-stat strong { font-size: 18px; }
+  .preview-nav a { white-space: nowrap; padding: 7px 9px; }
+}

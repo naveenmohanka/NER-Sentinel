@@ -50,15 +50,15 @@ function style(zones: Zone[], reports: FieldReport[]): StyleSpecification {
     { id: "zone-fill", type: "fill", source: "zones", paint: { "fill-color": "#8dc5d5", "fill-opacity": .23 } },
     { id: "zone-border", type: "line", source: "zones", paint: { "line-color": "#baf0f6", "line-width": 2.4, "line-dasharray": [3, 2] } },
     { id: "report-dots", type: "circle", source: "reports", paint: {
-      "circle-radius": 7, "circle-color": ["match", ["get", "status"], "PENDING", "#ffc85e", "VERIFIED", "#65e3b6", "#a8b6bb"],
+      "circle-radius": 7, "circle-color": ["match", ["get", "status"], "PENDING", "#f05a50", "VERIFIED", "#65e3b6", "#a8b6bb"],
       "circle-stroke-color": "#132b33", "circle-stroke-width": 2
     } }
   ] };
 }
 export type MapFocus = { lat: number; lng: number; name: string; key: string; status?: string };
-type Props = { zones: Feed<Zone>; reports: Feed<FieldReport>; focus: MapFocus | null; selectReport: (id: string) => void; clearFocus: () => void };
+type Props = { publicView?: boolean; zones: Feed<Zone>; reports: Feed<FieldReport>; focus: MapFocus | null; selectReport: (id: string) => void; clearFocus: () => void };
 
-export default function LiveRiskMap({ zones, reports, focus, selectReport, clearFocus }: Props) {
+export default function LiveRiskMap({ zones, reports, focus, selectReport, clearFocus, publicView = false }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LibreMap | null>(null);
   const latest = useRef({ zones: zones.data, reports: reports.data, selectReport });
@@ -182,7 +182,7 @@ export default function LiveRiskMap({ zones, reports, focus, selectReport, clear
 
   return <section className="panel" id="zone-map">
     <div className="panel-header">
-      <div><h2>Situation map</h2><p>Gangtok pilot zones and submitted positions</p></div>
+      <div><h2>Situation map</h2><p>{publicView ? "Gangtok pilot boundaries and mapped roads" : "Gangtok pilot zones and submitted positions"}</p></div>
       <FeedIndicator status={zones.status} updated={zones.updated} />
     </div>
     <div className="px-4 pb-3 flex items-center flex-wrap gap-2">
@@ -207,9 +207,9 @@ export default function LiveRiskMap({ zones, reports, focus, selectReport, clear
     <div className="map-dark-panel">
       <span><i className="legend-dot" style={{ background: "#8dc5d5" }} />Pilot boundary</span>
       {roadStatus === "ready" && <span><i className="legend-dot" style={{ background: "#77949f" }} />Mapped roads</span>}
-      <span><i className="legend-dot" style={{ background: "#ffc85e" }} />Pending</span>
-      <span><i className="legend-dot" style={{ background: "#65e3b6" }} />Verified</span>
-      <span><i className="legend-dot" style={{ background: "#a8b6bb" }} />Rejected</span>
+      {!publicView && <span><i className="legend-dot" style={{ background: "#f05a50" }} />Pending review</span>}
+      {!publicView && <span><i className="legend-dot" style={{ background: "#65e3b6" }} />Verified</span>}
+      {!publicView && <span><i className="legend-dot" style={{ background: "#a8b6bb" }} />Rejected</span>}
     </div>
     {focus && <div className="panel-body panel-rule text-sm">
       <strong className="mr-2">{focus.name}</strong>{focus.status && <StatusPill status={focus.status} />}
@@ -219,8 +219,8 @@ export default function LiveRiskMap({ zones, reports, focus, selectReport, clear
       {tileWarning && satellite && <p role="status" className="mb-1 font-semibold text-amber-800">
         Map tiles may be unavailable. Select Outline to see local map data without the basemap.</p>}
       {roadStatus === "error" && <p className="mb-1">Road outline unavailable.</p>}
-      {reports.status !== "ready" && <p className="mb-1 font-semibold">Report positions unavailable until the report feed connects.</p>}
-      Sample boundaries and submitted locations do not establish hazard levels or safe travel. Map colours represent report review status.
+      {!publicView && reports.status !== "ready" && <p className="mb-1 font-semibold">Report positions unavailable until the report feed connects.</p>}
+      Sample boundaries and submitted locations do not establish hazard levels or safe travel. {!publicView && "Map colours represent report review status."}
       {roadStatus === "ready" && <> Road outline: <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a className="underline" href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</>}
     </div>
   </section>;
