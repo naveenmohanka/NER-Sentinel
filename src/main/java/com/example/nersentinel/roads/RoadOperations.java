@@ -86,7 +86,7 @@ public class RoadOperations {
     public Clearance clear(String id, Release input, String actor) {
         if (actor == null || actor.isBlank() || actor.length() > 255)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        if (input.expected_version == null || input.expected_version < 1 || input.reason == null ||
+        if (input == null || input.expected_version == null || input.expected_version < 1 || input.reason == null ||
             input.reason.isBlank() || input.reason.length() > 500)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var types = jdbc.queryForList("SELECT report_type FROM field_reports WHERE report_id = ? FOR UPDATE",

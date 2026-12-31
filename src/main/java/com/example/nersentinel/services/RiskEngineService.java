@@ -16,16 +16,18 @@ import java.util.*;
 @Service
 public class RiskEngineService {
     private final FieldReportRepository reports;
+    private final ImageStore images;
     private final Map<String, Zone> zones = new LinkedHashMap<>();
 
     private final EnvironmentalService environment;
     private final ExperimentalModel model;
     private final RegionalEvidence evidence;
 
-    public RiskEngineService(FieldReportRepository reports, EnvironmentalService environment,
+    public RiskEngineService(FieldReportRepository reports, ImageStore images, EnvironmentalService environment,
                              ExperimentalModel model, RegionalEvidence evidence) {
         this.evidence = evidence;
         this.reports = reports;
+        this.images = images;
         this.environment = environment;
         this.model = model;
         // Illustrative rectangles for the Gangtok demonstration only.
@@ -126,6 +128,8 @@ public class RiskEngineService {
                 !Objects.equals(existing.get("device_id"), row.get("device_id"))) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Client report ID already used");
             }
+            if (!images.sameContent((String) existing.get("image_url"), imageKey))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Client report ID has different photo evidence");
             return receipt(existing, true);
         }
         return receipt(row, false);

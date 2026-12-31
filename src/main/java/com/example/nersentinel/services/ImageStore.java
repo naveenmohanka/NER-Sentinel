@@ -37,6 +37,9 @@ public class ImageStore {
             String key = UUID.randomUUID() + (jpeg ? ".jpg" : ".png");
             Files.createDirectories(directory);
             Files.write(directory.resolve(key), bytes, StandardOpenOption.CREATE_NEW);
+            // Reject corrupt or oversized images before attaching them to a report.
+            try { preview(key); }
+            catch (RuntimeException invalid) { remove(key); throw invalid; }
             return key;
         } catch (IOException error) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Image storage failed", error);
@@ -75,6 +78,22 @@ public class ImageStore {
             } finally { reader.dispose(); }
         } catch (IOException | IllegalArgumentException error) {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Cannot preview this image");
+        }
+    }
+
+    /** Compare the original bytes when a client retries the same report ID. */
+    public boolean sameContent(String first, String second) {
+        if (first == null || second == null) return first == null && second == null;
+        if (!first.matches("[0-9a-f-]{36}[.](jpg|png)") ||
+            !second.matches("[0-9a-f-]{36}[.](jpg|png)"))
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Invalid stored image key");
+        Path a = directory.resolve(first), b = directory.resolve(second);
+        if (!Files.isRegularFile(a, LinkOption.NOFOLLOW_LINKS) ||
+            !Files.isRegularFile(b, LinkOption.NOFOLLOW_LINKS))
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Stored image unavailable");
+        try { return Files.mismatch(a, b) == -1; }
+        catch (IOException error) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Image comparison failed", error);
         }
     }
 

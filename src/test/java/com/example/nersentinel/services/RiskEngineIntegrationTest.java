@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RiskEngineIntegrationTest {
     @Autowired RiskEngineService engine;
     @Autowired JdbcTemplate jdbc;
+    @Autowired ImageStore images;
 
     @BeforeEach
     void clearReports() { jdbc.update("DELETE FROM field_reports"); }
@@ -41,6 +42,24 @@ class RiskEngineIntegrationTest {
         assertEquals(first.get("report_id"), second.get("report_id"));
         assertEquals(true, second.get("duplicate"));
         assertEquals(1, engine.getAllReports().size());
+    }
+
+    @Test
+    void retryCannotReplaceOrDropPhotoEvidence() throws Exception {
+        var bytes = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(20, 20,
+            java.awt.image.BufferedImage.TYPE_INT_RGB), "png", bytes);
+        String original = images.save(new org.springframework.mock.web.MockMultipartFile("image", bytes.toByteArray()));
+        String retry = images.save(new org.springframework.mock.web.MockMultipartFile("image", bytes.toByteArray()));
+        try {
+            var request = report(27.3314, 88.6138);
+            var first = engine.processReport(request, original);
+            assertEquals(first.get("report_id"), engine.processReport(request, retry).get("report_id"));
+            assertThrows(ResponseStatusException.class, () -> engine.processReport(request, null));
+        } finally {
+            images.remove(original);
+            images.remove(retry);
+        }
     }
 
     @Test

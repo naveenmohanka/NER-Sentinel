@@ -27,7 +27,23 @@ class ReportPreviewTest {
         assertThrows(ResponseStatusException.class, () -> store.preview("../" + key));
         store.remove(key);
         assertThrows(ResponseStatusException.class, () -> store.preview(key));
-        var invalid = store.save(new MockMultipartFile("image", new byte[]{-1, -40, -1}));
-        assertThrows(ResponseStatusException.class, () -> store.preview(invalid));
+        assertThrows(ResponseStatusException.class,
+            () -> store.save(new MockMultipartFile("image", new byte[]{-1, -40, -1})));
+    }
+
+    @Test
+    void comparesOriginalEvidenceWithoutUsingStorageKeys(@TempDir Path directory) throws Exception {
+        var store = new ImageStore(directory.toString());
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB), "png", bytes);
+        String first = store.save(new MockMultipartFile("image", bytes.toByteArray()));
+        String retry = store.save(new MockMultipartFile("image", bytes.toByteArray()));
+        bytes.reset();
+        ImageIO.write(new BufferedImage(21, 20, BufferedImage.TYPE_INT_RGB), "png", bytes);
+        String different = store.save(new MockMultipartFile("image", bytes.toByteArray()));
+        assertTrue(store.sameContent(first, retry));
+        assertFalse(store.sameContent(first, different));
+        assertFalse(store.sameContent(first, null));
+        assertTrue(store.sameContent(null, null));
     }
 }
