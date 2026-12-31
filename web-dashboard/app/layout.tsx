@@ -3,6 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "@fontsource-variable/material-symbols-outlined";
 import "./globals.css";
 import CommandShell from "@/components/CommandShell";
+import AuthBoundary from "@/components/AuthBoundary";
 
 export const metadata: Metadata = {
   title: "NER Sentinel | Command Centre",
@@ -11,6 +12,6 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" className="h-full antialiased">
-    <body><CommandShell>{children}</CommandShell></body>
+    <body><AuthBoundary><CommandShell>{children}</CommandShell></AuthBoundary></body>
   </html>;
 }

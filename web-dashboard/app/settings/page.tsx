@@ -4,6 +4,8 @@ import { useState } from "react";
 import { apiBase, hasAccessToken, setAccessToken } from "@/lib/sentinel-api";
 import { PageHeading } from "@/components/CommandUI";
 import { Icon } from "@/components/Sidebar";
+import { oidcConfigured } from "@/lib/oidc";
+import OidcControls from "@/components/OidcControls";
 
 export default function SettingsPage() {
   const [token, setToken] = useState("");
@@ -15,7 +17,7 @@ export default function SettingsPage() {
         <div className="panel-header"><h2>API connection</h2><Icon name="lan" className="text-slate-500" /></div>
         <div className="panel-body panel-rule space-y-4">
           <div><p className="field-label">API origin</p><p className="mt-2 rounded-lg bg-slate-50 p-3 font-mono text-sm wrap-anywhere">{apiBase}</p></div>
-          <form className="space-y-4" onSubmit={e => {
+          {oidcConfigured ? <OidcControls /> : <form className="space-y-4" onSubmit={e => {
             e.preventDefault(); setAccessToken(token); setToken("");
             setStatus(hasAccessToken() ? "Token set for this session" : "No token set");
           }}>
@@ -29,8 +31,8 @@ export default function SettingsPage() {
               <button type="button" className="btn"
                 onClick={() => { setAccessToken(""); setToken(""); setStatus("No token set"); }}>Clear token</button>
             </div>
-          </form>
-          <p role="status" className="rounded-lg bg-slate-100 p-3 text-sm">{status}</p>
+          </form>}
+          {!oidcConfigured && <p role="status" className="rounded-lg bg-slate-100 p-3 text-sm">{status}</p>}
         </div>
       </section>
       <section className="panel">
