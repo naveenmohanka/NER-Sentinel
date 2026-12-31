@@ -22,6 +22,12 @@ field reports. The default remains `filesystem`.
 - FCM is disabled by default. To test it in staging, configure
   `SENTINEL_PUSH_ENABLED=true`, `FCM_PROJECT_ID` and server-side Application
   Default Credentials with messaging permission. Keep credentials out of Git.
+- Push delivery retries transient HTTP failures and network errors with bounded
+  exponential backoff. FCM `Retry-After` is respected up to 24 hours. Permanent
+  HTTP failures and events that exhaust ten attempts move to `FAILED`.
+  Inspect `/api/v1/alerts/delivery` with an `alerts.manage` token, fix the
+  underlying issue, then use the protected retry endpoint for failed events.
+  Delivery is at least once, so clients must continue deduplicating revisions.
 - Environmental data and experimental model use are opt-in. Confirm provider
   terms and independent validation before enabling them.
 
