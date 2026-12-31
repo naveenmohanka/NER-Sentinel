@@ -1,5 +1,6 @@
 """Exercise synthetic report and alert lifecycle on disposable CI services only."""
 import argparse
+import hashlib
 import json
 import os
 import struct
@@ -70,6 +71,7 @@ def record(rows, key, value):
 def preview(report, reviewer):
     body = call(f"/reports/{report}/preview", reviewer)
     require(body.startswith(b"\xff\xd8") and body.endswith(b"\xff\xd9"), "decoded JPEG evidence preview")
+    return hashlib.sha256(body).hexdigest()
 
 
 def start(tokens, state):
@@ -91,7 +93,7 @@ def start(tokens, state):
     require(row["review_status"] == "PENDING" and row["report_id"] == report, "report stored once")
     call(f"/reports/{report}/preview", reader, expected=403)
     call(f"/reports/{report}/preview", writer, expected=403)
-    preview(report, reviewer)
+    photo_hash = preview(report, reviewer)
     decision = {"status": "VERIFIED", "reason": REASON, "expected_version": 0}
     call(f"/reports/{report}/reviews", writer, decision, expected=403)
     review = json.loads(call(f"/reports/{report}/reviews", reviewer, decision))
@@ -114,7 +116,7 @@ def start(tokens, state):
     outbox = [x for x in get("/alerts/delivery", manager) if x["alert"] == aid]
     require(len(outbox) == 1 and outbox[0]["kind"] == "APPROVE" and outbox[0]["state"] == "READY"
             and outbox[0]["attempts"] == 0, "durable outbox with external push disabled")
-    state.write_text(json.dumps({"report": report, "alert": aid, "client": fields["client_report_id"]}), encoding="utf-8")
+    state.write_text(json.dumps({"report": report, "alert": aid, "client": fields["client_report_id"], "photo_sha256": photo_hash}), encoding="utf-8")
 
 
 def resume(tokens, state):
@@ -123,7 +125,7 @@ def resume(tokens, state):
     reviewer, manager, reader, receiver = (tokens[k] for k in ("reviewer", "manager", "reader", "alert"))
     row = record(get("/reports", reader), "client_report_id", ids["client"])
     require(row["report_id"] == report and row["review_status"] == "VERIFIED", "report survives backend restart")
-    preview(report, reviewer)
+    require(preview(report, reviewer) == ids["photo_sha256"], "photo preview unchanged after restart")
     history = get(f"/reports/{report}/reviews", reviewer)
     require(len(history) == 1 and history[0]["status"] == "VERIFIED", "review history survives restart")
     alert = record(get("/alerts", manager), "id", aid)
@@ -139,20 +141,42 @@ def resume(tokens, state):
             and all(x["state"] == "READY" and x["attempts"] == 0 for x in events), "both outbox events persist; no external send")
 
 
+def restored(tokens, state):
+    ids = json.loads(state.read_text(encoding="utf-8"))
+    report, aid = ids["report"], ids["alert"]
+    reviewer, manager, reader, receiver = (tokens[k] for k in ("reviewer", "manager", "reader", "alert"))
+    row = record(get("/reports", reader), "client_report_id", ids["client"])
+    require(row["report_id"] == report and row["review_status"] == "VERIFIED", "report restored to fresh database")
+    require(preview(report, reviewer) == ids["photo_sha256"], "restored photo matches original preview")
+    history = get(f"/reports/{report}/reviews", reviewer)
+    require(len(history) == 1 and history[0]["status"] == "VERIFIED" and bool(history[0]["reviewer"]),
+            "restored review and reviewer identity")
+    alert = record(get("/alerts", manager), "id", aid)
+    require(alert["status"] == "CANCELLED" and alert["acknowledgements"] == 1, "restored cancellation and acknowledgement")
+    require(not any(x["id"] == aid for x in get("/alerts/inbox", receiver)), "restored inbox excludes cancelled notice")
+    require([x["status"] for x in get(f"/alerts/{aid}/history", manager)] == ["PENDING", "APPROVED", "CANCELLED"],
+            "restored ordered audit trail")
+    events = [x for x in get("/alerts/delivery", manager) if x["alert"] == aid]
+    require(sorted(x["kind"] for x in events) == ["APPROVE", "CANCEL"]
+            and all(x["state"] == "READY" and x["attempts"] == 0 for x in events),
+            "restored outbox with no external deliveries")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("start", "resume"))
+    parser.add_argument("phase", choices=("start", "resume", "restored"))
     parser.add_argument("--state", type=Path, required=True)
     args = parser.parse_args()
     expected = {"GITHUB_ACTIONS": "true", "SPRING_PROFILES_ACTIVE": "prod",
-                "DATABASE_URL": "jdbc:postgresql://localhost:5432/sentinel_staging",
+                "DATABASE_URL": "jdbc:postgresql://localhost:5432/" +
+                    ("sentinel_restored" if args.phase == "restored" else "sentinel_staging"),
                 "SENTINEL_PUSH_ENABLED": "false", "SENTINEL_ENVIRONMENT_ENABLED": "false",
                 "SENTINEL_STORAGE_MODE": "database", "OIDC_ISSUER_URI": ISSUER}
     if any(os.environ.get(k) != v for k, v in expected.items()):
         parser.error("Requires disposable GitHub Actions staging configuration")
     wait_for(BASE + "/api/v1/zones")
     tokens = {role: token_for("sentinel-" + role) for role in ("writer", "reviewer", "manager", "reader", "alert")}
-    (start if args.phase == "start" else resume)(tokens, args.state)
+    {"start": start, "resume": resume, "restored": restored}[args.phase](tokens, args.state)
 
 
 if __name__ == "__main__":
