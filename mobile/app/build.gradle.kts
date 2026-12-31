@@ -47,6 +47,20 @@ android {
         val endpoint = providers.gradleProperty("NER_API_BASE_URL").orElse("http://10.0.2.2:8080/").get()
         buildConfigField("String", "API_BASE_URL", "\"$endpoint\"")
         buildConfigField("boolean", "FIELD_TEST", "false")
+        val oidcIssuer = providers.gradleProperty("NER_OIDC_ISSUER").orElse("").get().trim()
+        val oidcClient = providers.gradleProperty("NER_OIDC_CLIENT_ID").orElse("").get().trim()
+        val oidcScope = providers.gradleProperty("NER_OIDC_SCOPE").orElse("openid").get().trim()
+        require(oidcIssuer.isBlank() == oidcClient.isBlank()) { "Set both OIDC issuer and client ID" }
+        if (oidcIssuer.isNotBlank()) {
+            val issuerUri = java.net.URI(oidcIssuer)
+            require(issuerUri.scheme == "https" && issuerUri.host != null && issuerUri.userInfo == null &&
+                issuerUri.query == null && issuerUri.fragment == null) { "OIDC issuer must be an HTTPS URL" }
+        }
+        buildConfigField("boolean", "OIDC_ENABLED", (oidcIssuer.isNotBlank()).toString())
+        buildConfigField("String", "OIDC_ISSUER", groovy.json.JsonOutput.toJson(oidcIssuer))
+        buildConfigField("String", "OIDC_CLIENT_ID", groovy.json.JsonOutput.toJson(oidcClient))
+        buildConfigField("String", "OIDC_SCOPE", groovy.json.JsonOutput.toJson(oidcScope))
+        manifestPlaceholders["appAuthRedirectScheme"] = "com.kiit.nersentinel"
         manifestPlaceholders["allowCleartext"] = "false"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -60,6 +74,8 @@ android {
         create("fieldTest") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".fieldtest"
+            manifestPlaceholders["appAuthRedirectScheme"] = "com.kiit.nersentinel.fieldtest"
+            buildConfigField("boolean", "OIDC_ENABLED", "false")
             versionNameSuffix = "-field-test"
             matchingFallbacks += listOf("debug")
             buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:18765/\"")
@@ -86,6 +102,7 @@ android {
 }
 
 dependencies {
+    implementation("net.openid:appauth:0.11.1")
     implementation(platform("com.google.firebase:firebase-bom:33.12.0"))
     implementation("com.google.firebase:firebase-messaging")
     implementation(platform(libs.androidx.compose.bom))

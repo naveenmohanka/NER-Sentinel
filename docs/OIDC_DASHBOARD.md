@@ -24,8 +24,23 @@ clears the dashboard session; it does not end the provider's SSO session.
 Use HTTPS and a restrictive content security policy in hosted environments.
 
 When OIDC is unconfigured, the existing manual token entry remains available
-for isolated pilot testing. Android currently uses the pilot token entry;
-its native login integration requires separate client registration and work.
+for isolated pilot testing.
+
+## Android client
+
+Register a separate native public client with redirect URI
+`com.kiit.nersentinel:/oauth2redirect`. Configure Gradle properties
+`NER_OIDC_ISSUER`, `NER_OIDC_CLIENT_ID` and `NER_OIDC_SCOPE` (space-separated,
+including `openid` and required API scopes). Use an HTTPS issuer matching the
+discovery document exactly. Rebuild the app and select Sign in in Settings.
+The native client uses AppAuth and stores its authorization state encrypted
+with Android Keystore. If the provider issues a refresh token, AppAuth refreshes
+access tokens as needed. Request `offline_access` only when the provider permits
+it. End local session clears device credentials and leaves provider SSO intact.
+The isolated field-test build keeps its existing test session behavior.
+
+For background uploads after expiry, the provider must issue a usable refresh
+token. Otherwise the user must sign in again before queued reports can sync.
 
 Verify sign-in, callback, correct API audience and scopes, expiry, local sign-out
 and denied access with a real staging identity provider before deployment.

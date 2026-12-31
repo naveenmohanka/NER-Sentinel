@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.kiit.nersentinel.alerts.LanguageChoice
 import com.kiit.nersentinel.alerts.NotificationPanel
 import com.kiit.nersentinel.network.AccessSession
+import com.kiit.nersentinel.auth.OidcSession
 import com.kiit.nersentinel.ui.theme.type
 import com.kiit.nersentinel.worker.SyncScheduler
 
@@ -44,6 +45,7 @@ fun SettingsScreen(back: () -> Unit, language: String, changeLanguage: (String) 
 
 @Composable
 private fun SessionControls() {
+    if (OidcSession.enabled) { OidcConnectionControls(); return }
     val app = LocalContext.current.applicationContext
     var expanded by remember { mutableStateOf(false) }
     var token by remember { mutableStateOf("") }

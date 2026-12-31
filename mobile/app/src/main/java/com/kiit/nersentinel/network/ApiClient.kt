@@ -1,6 +1,7 @@
 package com.kiit.nersentinel.network
 
 import com.kiit.nersentinel.BuildConfig
+import com.kiit.nersentinel.auth.OidcSession
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -12,7 +13,7 @@ object ApiClient {
             .followRedirects(!BuildConfig.FIELD_TEST)
             .followSslRedirects(!BuildConfig.FIELD_TEST)
             .addInterceptor { chain ->
-                val token = AccessSession.token
+                val token = OidcSession.accessToken()
                 val request = chain.request().newBuilder()
                 if (token.isNotBlank()) request.header("Authorization", "Bearer $token")
                 chain.proceed(request.build())
