@@ -1,0 +1,35 @@
+name: Public preview smoke
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/smoke_public_preview.py
+      - tools/test_smoke_public_preview.py
+      - .github/workflows/public-preview-smoke.yml
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tools -p 'test_smoke_public_preview.py'
+  live:
+    if: github.event_name == 'workflow_dispatch'
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check read-only preview
+        env:
+          PREVIEW_URL: ${{ vars.NER_SENTINEL_PUBLIC_PREVIEW_URL || 'https://ner-sentinel-public-preview-ya9j.onrender.com' }}
+        run: python tools/smoke_public_preview.py --base-url "$PREVIEW_URL"
