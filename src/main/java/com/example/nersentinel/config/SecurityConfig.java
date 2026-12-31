@@ -22,11 +22,11 @@ import static org.springframework.security.authorization.AuthorityAuthorizationM
 public class SecurityConfig {
     /** Explicit production always takes precedence over local convenience profiles. */
     public static boolean localAccess(Environment environment) {
-        return !environment.matchesProfiles("prod") && environment.matchesProfiles("dev | test");
+        return !environment.matchesProfiles("prod | public-preview") && environment.matchesProfiles("dev | test");
     }
 
     @Bean
-    @Profile("prod | (!dev & !test)")
+    @Profile("prod | (public-preview & (dev | test)) | (!dev & !test & !public-preview)")
     SecurityFilterChain production(HttpSecurity http) throws Exception {
         return http.cors(cors -> {}).csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -52,7 +52,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    @Profile("prod | (!dev & !test)")
+    @Profile("prod | (public-preview & (dev | test)) | (!dev & !test & !public-preview)")
     JwtDecoder jwtDecoder(@Value("${sentinel.issuer}") String issuer,
                           @Value("${sentinel.audience}") String audience) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuer).build();
@@ -64,9 +64,22 @@ public class SecurityConfig {
     }
 
     @Bean
-    @Profile("(dev | test) & !prod")
+    @Profile("(dev | test) & !prod & !public-preview")
     SecurityFilterChain development(HttpSecurity http) throws Exception {
         return http.cors(cors -> {}).csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll()).build();
+    }
+
+    /** Hosted public preview exposes only the same public read endpoints as production. */
+    @Bean
+    @Profile("public-preview & !prod & !dev & !test")
+    SecurityFilterChain publicPreview(HttpSecurity http) throws Exception {
+        return http.cors(cors -> {}).csrf(csrf -> csrf.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/zones", "/api/v1/zones/*",
+                    "/api/v1/evidence/gangtok", "/api/v1/roads/network").permitAll()
+                .anyRequest().denyAll()).build();
     }
 }
