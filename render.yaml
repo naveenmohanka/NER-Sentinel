@@ -4,7 +4,7 @@ services:
     name: ner-sentinel-staging-api
     runtime: docker
     plan: free
-    branch: integration/field-reporting-review
+    branch: develop
     autoDeployTrigger: off
     dockerfilePath: ./deploy/backend.Dockerfile
     dockerContext: .
@@ -28,7 +28,7 @@ services:
     name: ner-sentinel-staging-dashboard
     runtime: docker
     plan: free
-    branch: integration/field-reporting-review
+    branch: develop
     autoDeployTrigger: off
     rootDir: web-dashboard
     dockerfilePath: ./Dockerfile

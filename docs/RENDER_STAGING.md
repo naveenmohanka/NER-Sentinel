@@ -3,7 +3,7 @@
 The optional root `render.yaml` defines a separate staging API, dashboard and
 PostgreSQL database. It does not provision anything until an operator creates
 a Blueprint instance in Render. Services point at
-`integration/field-reporting-review`; automatic deploys are off. Review the
+`develop`; automatic deploys are off. Review the
 resource names and plan availability before syncing an existing Blueprint.
 
 The template selects free plans. Free web services sleep after inactivity and
