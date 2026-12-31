@@ -180,7 +180,7 @@ export default function LiveRiskMap({ zones, reports, focus, selectReport, clear
     map.current?.jumpTo({ center: CENTRE, zoom: 12.5, bearing: 0 });
   }
 
-  return <section className="panel" id="zone-map">
+  return <section className={"panel situation-map " + (publicView ? "public-map" : "")} id="zone-map">
     <div className="panel-header">
       <div><h2>Situation map</h2><p>{publicView ? "Gangtok pilot boundaries and mapped roads" : "Gangtok pilot zones and submitted positions"}</p></div>
       <FeedIndicator status={zones.status} updated={zones.updated} />
@@ -214,6 +214,7 @@ export default function LiveRiskMap({ zones, reports, focus, selectReport, clear
     {focus && <div className="panel-body panel-rule text-sm">
       <strong className="mr-2">{focus.name}</strong>{focus.status && <StatusPill status={focus.status} />}
       <span className="block mt-1 text-xs text-slate-600">{focus.lat.toFixed(5)}, {focus.lng.toFixed(5)}</span>
+      {publicView && <a className="text-link mt-2 inline-block" href="#pilot-zones">Back to pilot zones</a>}
     </div>}
     <div className="map-footer">
       {tileWarning && satellite && <p role="status" className="mb-1 font-semibold text-amber-800">
