@@ -10,8 +10,8 @@ import java.util.concurrent.TimeUnit
 object ApiClient {
     private val retrofit: Retrofit by lazy {
         val client = OkHttpClient.Builder()
-            .followRedirects(!BuildConfig.FIELD_TEST)
-            .followSslRedirects(!BuildConfig.FIELD_TEST)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .addInterceptor { chain ->
                 val token = OidcSession.accessToken()
                 val request = chain.request().newBuilder()

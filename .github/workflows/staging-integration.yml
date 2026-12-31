@@ -32,10 +32,11 @@ jobs:
           cache: maven
       - name: Build backend
         run: mvn --batch-mode -DskipTests package
-      - name: Verify OIDC security and persistent incident lifecycle
+      - name: Verify OIDC security, incident lifecycle and backup restore
         env:
           SPRING_PROFILES_ACTIVE: prod
           DATABASE_URL: jdbc:postgresql://localhost:5432/sentinel_staging
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
           DATABASE_USER: sentinel_ci
           DATABASE_PASSWORD: sentinel_ci
           OIDC_ISSUER_URI: http://localhost:8180/realms/ner-sentinel
@@ -44,7 +45,7 @@ jobs:
           SENTINEL_PUSH_ENABLED: 'false'
           SENTINEL_ENVIRONMENT_ENABLED: 'false'
         run: |
-          set -eu
+          set -euo pipefail
           docker run -d --name sentinel-oidc -p 127.0.0.1:8180:8080 \
             -v "$PWD/tools/staging/ner-sentinel-realm.json:/opt/keycloak/data/import/realm.json:ro" \
             quay.io/keycloak/keycloak:26.4.2 start-dev --import-realm --hostname=http://localhost:8180
@@ -62,4 +63,18 @@ jobs:
           java -jar "$jar" > /tmp/sentinel-staging-restart.log 2>&1 &
           backend_pid=$!
           python3 tools/staging/verify_lifecycle.py resume --state "$state"
+          kill "$backend_pid"
+          wait "$backend_pid" || true
+          backend_pid=""
+          # Only the disposable CI database is dumped; no hosted data is accessed.
+          backup=$(mktemp)
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U sentinel_ci -Fc sentinel_staging > "$backup"
+          docker exec "$POSTGRES_CONTAINER" createdb -U sentinel_ci sentinel_restored
+          docker exec -i "$POSTGRES_CONTAINER" pg_restore -U sentinel_ci --exit-on-error \
+            --no-owner --no-privileges -d sentinel_restored < "$backup"
+          rm -f "$backup"
+          export DATABASE_URL=jdbc:postgresql://localhost:5432/sentinel_restored
+          java -jar "$jar" > /tmp/sentinel-staging-restored.log 2>&1 &
+          backend_pid=$!
+          python3 tools/staging/verify_lifecycle.py restored --state "$state"
           rm -f "$state"
