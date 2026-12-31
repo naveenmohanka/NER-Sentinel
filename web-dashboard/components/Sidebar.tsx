@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import CivicMark from "./CivicMark";
 
 export const navigation = [
   { label: "Overview", href: "/", icon: "dashboard", group: "Monitoring" },
@@ -22,7 +23,7 @@ export default function Sidebar({ mobileOpen = false, close }: { mobileOpen?: bo
   const path = usePathname();
   return <aside className={"command-sidebar " + (mobileOpen ? "mobile-open" : "")} id="command-navigation">
     <Link href="/" className="sidebar-brand" onClick={close}>
-      <span className="brand-symbol"><Icon name="shield" /></span>
+      <span className="brand-symbol"><CivicMark /></span>
       <span><strong>NER Sentinel</strong><small>Disaster intelligence</small></span>
     </Link>
     <nav className="sidebar-navigation" aria-label="Main navigation">
