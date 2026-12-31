@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import com.kiit.nersentinel.BuildConfig
+import com.kiit.nersentinel.worker.SyncScheduler
 import net.openid.appauth.AuthState
 import net.openid.appauth.AuthorizationException
 import net.openid.appauth.ResponseTypeValues
@@ -34,6 +35,7 @@ class OidcActivity : ComponentActivity() {
                 state.update(token, error)
                 try {
                     OidcSession.save(state)
+                    SyncScheduler.schedule(applicationContext, recoverAuthentication = true)
                     setResult(Activity.RESULT_OK)
                     finish()
                 } catch (_: Exception) { fail() }
