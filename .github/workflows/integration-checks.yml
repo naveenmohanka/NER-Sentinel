@@ -7,6 +7,20 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: sentinel_test
+          POSTGRES_USER: sentinel_test
+          POSTGRES_PASSWORD: sentinel_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -15,6 +29,13 @@ jobs:
           java-version: '17'
           cache: maven
       - run: mvn --batch-mode test
+      - name: Verify PostgreSQL evidence storage
+        env:
+          SENTINEL_POSTGRES_TEST: 'true'
+          DATABASE_URL: jdbc:postgresql://localhost:5432/sentinel_test
+          DATABASE_USER: sentinel_test
+          DATABASE_PASSWORD: sentinel_test
+        run: mvn --batch-mode -Dtest=PostgresEvidenceTest test
   dashboard:
     runs-on: ubuntu-latest
     defaults:
