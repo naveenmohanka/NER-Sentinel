@@ -7,6 +7,7 @@ import com.example.nersentinel.services.ReportReviewService;
 import com.example.nersentinel.services.ReportReviewService.Decision;
 import com.example.nersentinel.services.ReportReviewService.Request;
 import org.springframework.core.env.Environment;
+import com.example.nersentinel.config.SecurityConfig;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +32,7 @@ public class ReviewController {
         this.reviews = reviews;
         this.reports = reports;
         this.images = images;
-        this.local = environment.matchesProfiles("dev", "test");
+        this.local = SecurityConfig.localAccess(environment);
     }
 
     @GetMapping("/reviews")
