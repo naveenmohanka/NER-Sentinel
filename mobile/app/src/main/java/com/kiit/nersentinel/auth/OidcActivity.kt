@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.kiit.nersentinel.BuildConfig
 import net.openid.appauth.AuthState
 import net.openid.appauth.AuthorizationException
+import net.openid.appauth.ResponseTypeValues
 import net.openid.appauth.AuthorizationRequest
 import net.openid.appauth.AuthorizationResponse
 import net.openid.appauth.AuthorizationService
@@ -55,7 +56,7 @@ class OidcActivity : ComponentActivity() {
             }
             try {
                 val request = AuthorizationRequest.Builder(config, BuildConfig.OIDC_CLIENT_ID,
-                    AuthorizationRequest.RESPONSE_TYPE_CODE,
+                    ResponseTypeValues.CODE,
                     Uri.parse("com.kiit.nersentinel:/oauth2redirect"))
                     .setScope(BuildConfig.OIDC_SCOPE).build()
                 launched = true
