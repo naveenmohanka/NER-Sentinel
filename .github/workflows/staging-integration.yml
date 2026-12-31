@@ -32,7 +32,7 @@ jobs:
           cache: maven
       - name: Build backend
         run: mvn --batch-mode -DskipTests package
-      - name: Verify real OIDC tokens against isolated backend
+      - name: Verify OIDC security and persistent incident lifecycle
         env:
           SPRING_PROFILES_ACTIVE: prod
           DATABASE_URL: jdbc:postgresql://localhost:5432/sentinel_staging
@@ -55,3 +55,11 @@ jobs:
           java -jar "$jar" > /tmp/sentinel-staging.log 2>&1 &
           backend_pid=$!
           python3 tools/staging/verify_oidc.py
+          state=$(mktemp)
+          python3 tools/staging/verify_lifecycle.py start --state "$state"
+          kill "$backend_pid"
+          wait "$backend_pid" || true
+          java -jar "$jar" > /tmp/sentinel-staging-restart.log 2>&1 &
+          backend_pid=$!
+          python3 tools/staging/verify_lifecycle.py resume --state "$state"
+          rm -f "$state"
