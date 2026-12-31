@@ -82,11 +82,12 @@ export default function AlertsPage() {
   const [selected, select] = useState<string | null>(null);
   const [language, setLanguage] = useState("en");
   const [notice, setNotice] = useState("");
-  const visible = feed.data.filter(a => filter === "ALL" || a.status === filter);
+  const visible = feed.data.filter(a => filter === "ALL" || a.status === filter)
+    .sort((a, b) => Number(b.status === "PENDING") - Number(a.status === "PENDING") || b.createdAt - a.createdAt);
   const count = (status?: string) => feed.status === "ready" ? feed.data.filter(a => !status || a.status === status).length : "—";
 
   return <>
-    <PageHeading title="Officer alert review" description="Review candidates from verified pilot-zone reports. Publication is an explicit officer decision.">
+    <PageHeading eyebrow="Operations · Alert management" title="Officer alert review" description="Review candidates from verified pilot-zone reports. Publication is an explicit officer decision.">
       <Link href="/#reports" className="btn"><Icon name="fact_check" /> Field reports</Link>
       <button className="btn" type="button" onClick={feed.refresh}><Icon name="refresh" /> Refresh</button>
     </PageHeading>
@@ -96,7 +97,7 @@ export default function AlertsPage() {
       <Metric label="Approved" value={count("APPROVED")} icon="campaign" detail="Approved in-app notices" />
       <Metric label="Cancelled" value={count("CANCELLED")} icon="cancel" detail="Cancelled notices" tone="slate" />
     </div>
-    <div className="notice mb-5">Check the source report before approval. A pilot notice is not a validated emergency warning or a dispatch order.</div>
+    <div className="notice alert-guidance mb-5"><Icon name="info" /> <span>Check the source report before approval. A pilot notice is not a validated emergency warning or a dispatch order.</span></div>
     <section className="panel">
       <div className="panel-header"><div><h2>Alert queue</h2><p>Messages and decision history</p></div>
         <FeedIndicator status={feed.status} updated={feed.updated} /></div>
@@ -117,15 +118,15 @@ export default function AlertsPage() {
       {feed.status !== "ready" ? <div className="panel-body panel-rule"><FeedProblem status={feed.status} subject="alert queue" retry={feed.refresh} /></div>
         : !visible.length ? <div className="panel-body panel-rule"><EmptyState icon="notifications_none" title="No matching alerts" detail="No alerts returned for this filter." /></div>
         : <div className="panel-rule p-4 space-y-3">
-          {visible.map(a => <article key={a.id} className="rounded-xl border border-slate-200">
+          {visible.map(a => <article key={a.id} className={"alert-record " + (a.status === "PENDING" ? "needs-review" : "")}>
             <div className="p-4">
               <div className="flex flex-wrap gap-2 items-center">
                 <span className="report-icon"><Icon name="notifications_active" /></span>
                 <div className="flex-1 min-w-0"><div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-bold">{a.zone}</h3><StatusPill status={a.status} /></div>
+                  <h3 className="alert-record-title">{a.zone}</h3><StatusPill status={a.status} /></div>
                   <p className="text-xs text-slate-600 mt-1">Acknowledged · {a.acknowledgements} · Created {timeLabel(a.createdAt)}</p></div>
               </div>
-              <p className="rounded-lg bg-slate-50 p-3 mt-3 text-sm leading-relaxed whitespace-pre-wrap">{a.messages[language] || a.messages.en}</p>
+              <p className="alert-message">{a.messages[language] || a.messages.en}</p>
               <p className="mt-2 text-xs text-slate-600 wrap-anywhere">Expires {timeLabel(a.expiresAt)} · Source report {a.reportId}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link className="btn" href="/#reports"><Icon name="fact_check" /> Source reports</Link>
