@@ -23,6 +23,10 @@ interface IncidentDao {
     @Query("UPDATE incident_reports SET syncError = :error WHERE id = :incidentId")
     suspend fun markFailed(incidentId: Long, error: String)
 
+    // Only authentication failures are retried after an explicit new session.
+    @Query("UPDATE incident_reports SET syncError = NULL WHERE offlineSynced = 0 AND syncError IN ('HTTP 401', 'HTTP 403')")
+    suspend fun resumeAuthFailures(): Int
+
     @Query("UPDATE incident_reports SET syncError = NULL WHERE id = :incidentId")
     suspend fun retry(incidentId: Long)
 }
