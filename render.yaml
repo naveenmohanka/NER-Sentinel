@@ -1,0 +1,51 @@
+# Optional isolated staging environment. Review plan availability before creating.
+services:
+  - type: web
+    name: ner-sentinel-staging-api
+    runtime: docker
+    plan: free
+    branch: integration/field-reporting-review
+    autoDeployTrigger: off
+    dockerfilePath: ./deploy/backend.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/zones
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod,render
+      - key: RENDER_DATABASE_URL
+        fromDatabase:
+          name: ner-sentinel-staging-db
+          property: connectionString
+      - key: OIDC_ISSUER_URI
+        sync: false
+      - key: OIDC_AUDIENCE
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SENTINEL_PUSH_ENABLED
+        value: "false"
+  - type: web
+    name: ner-sentinel-staging-dashboard
+    runtime: docker
+    plan: free
+    branch: integration/field-reporting-review
+    autoDeployTrigger: off
+    rootDir: web-dashboard
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: NEXT_PUBLIC_API_BASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_OIDC_AUTHORITY
+        sync: false
+      - key: NEXT_PUBLIC_OIDC_CLIENT_ID
+        sync: false
+      - key: NEXT_PUBLIC_OIDC_SCOPE
+        value: openid reports.read reports.write reports.review alerts.manage alerts.receive
+      - key: SENTINEL_REQUIRE_HOSTED_CONFIG
+        value: "true"
+databases:
+  - name: ner-sentinel-staging-db
+    plan: free
+    ipAllowList: []

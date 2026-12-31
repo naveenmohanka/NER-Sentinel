@@ -1,0 +1,30 @@
+name: Staging container builds
+on:
+  pull_request:
+    branches: [main, develop, 'integration/field-reporting-review']
+    paths:
+      - 'deploy/**'
+      - 'render.yaml'
+      - '.dockerignore'
+      - 'src/**'
+      - 'pom.xml'
+      - 'web-dashboard/**'
+      - '.github/workflows/staging-images.yml'
+permissions:
+  contents: read
+jobs:
+  build-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend container
+        run: docker build -f deploy/backend.Dockerfile -t sentinel-staging-api .
+      - name: Build dashboard container with public test configuration
+        run: |
+          docker build -t sentinel-staging-dashboard \
+            --build-arg SENTINEL_REQUIRE_HOSTED_CONFIG=true \
+            --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.org \
+            --build-arg NEXT_PUBLIC_OIDC_AUTHORITY=https://identity.example.org/realms/sentinel \
+            --build-arg NEXT_PUBLIC_OIDC_CLIENT_ID=sentinel-dashboard \
+            --build-arg 'NEXT_PUBLIC_OIDC_SCOPE=openid reports.read' web-dashboard
