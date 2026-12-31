@@ -45,8 +45,11 @@ public class FcmSender {
         var request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(20))
             .header("Content-Type", "application/json");
         headers(uri).forEach((name, values) -> values.forEach(value -> request.header(name, value)));
-        int code = http.send(request.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
-            HttpResponse.BodyHandlers.discarding()).statusCode();
-        if (code / 100 != 2) throw new IllegalStateException("FCM HTTP " + code);
+        var response = http.send(request.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+            HttpResponse.BodyHandlers.discarding());
+        if (response.statusCode() / 100 != 2) {
+            throw PushDeliveryException.forStatus(response.statusCode(),
+                response.headers().firstValue("Retry-After").orElse(null), System.currentTimeMillis());
+        }
     }
 }
