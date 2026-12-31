@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "@fontsource-variable/material-symbols-outlined";
 import "./globals.css";
+import "./civic.css";
 import CommandShell from "@/components/CommandShell";
 import AuthBoundary from "@/components/AuthBoundary";
 
