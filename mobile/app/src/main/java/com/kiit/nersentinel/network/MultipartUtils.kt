@@ -2,83 +2,39 @@ package com.kiit.nersentinel.network
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
-import android.webkit.MimeTypeMap
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.asRequestBody
+import okio.BufferedSink
 import java.io.File
-import java.io.IOException
+import java.io.FileNotFoundException
+import java.io.InputStream
 
 object MultipartUtils {
-
-    fun createImagePart(
-        context: Context,
-        imageUri: String
-    ): MultipartBody.Part {
+    fun createImagePart(context: Context, imageUri: String): MultipartBody.Part {
         val uri = Uri.parse(imageUri)
-        val resolver = context.contentResolver
-        val mimeType = resolver.getType(uri) ?: "image/jpeg"
-        val extension = MimeTypeMap.getSingleton()
-            .getExtensionFromMimeType(mimeType)
-            ?.let { ".${it}" }
-            ?: ".jpg"
-
-        val inputStream = resolver.openInputStream(uri)
-            ?: throw IOException("Unable to open image URI: $imageUri")
-
-        val fileName = resolveDisplayName(context, uri)
-        val tempPrefix = fileName
-            .substringBeforeLast('.', "incident_image")
-            .replace(Regex("[^A-Za-z0-9._-]"), "_")
-            .ifBlank { "incident_image" }
-            .let { prefix -> if (prefix.length >= 3) prefix else "incident_image" }
-
-        val tempFile = File.createTempFile(
-            tempPrefix,
-            extension,
-            context.cacheDir
-        )
-
-        inputStream.use { input ->
-            tempFile.outputStream().use { output ->
-                input.copyTo(output)
+        val file = if (uri.scheme == "file") uri.path?.let(::File) else null
+        if (file != null && (!file.isFile || file.length() > AttachmentFormat.MAX_BYTES)) {
+            throw InvalidAttachmentException("Photo unavailable or too large")
+        }
+        fun open(): InputStream = try {
+            context.contentResolver.openInputStream(uri)
+                ?: throw InvalidAttachmentException("Photo unavailable")
+        } catch (_: FileNotFoundException) {
+            throw InvalidAttachmentException("Photo unavailable")
+        } catch (_: SecurityException) {
+            throw InvalidAttachmentException("Photo access expired")
+        }
+        val format = open().use { AttachmentFormat.detect(it) }
+        val body = file?.asRequestBody(format.mime.toMediaType()) ?: object : RequestBody() {
+            // Existing content-URI reports can still upload without making another cache copy.
+            override fun contentType(): MediaType = format.mime.toMediaType()
+            override fun writeTo(sink: BufferedSink) {
+                open().use { AttachmentFormat.copy(it, sink.outputStream()) }
             }
         }
-
-        val requestBody: RequestBody = tempFile.asRequestBody(mimeType.toMediaTypeOrNull())
-
-        return MultipartBody.Part.createFormData(
-            "image",
-            fileName,
-            requestBody
-        )
-    }
-
-    private fun resolveDisplayName(
-        context: Context,
-        uri: Uri
-    ): String {
-        if (uri.scheme == "content") {
-            context.contentResolver.query(
-                uri,
-                arrayOf(OpenableColumns.DISPLAY_NAME),
-                null,
-                null,
-                null
-            )?.use { cursor ->
-                val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (nameIndex >= 0 && cursor.moveToFirst()) {
-                    val displayName = cursor.getString(nameIndex)
-                    if (!displayName.isNullOrBlank()) {
-                        return displayName
-                    }
-                }
-            }
-        }
-
-        return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
-            ?: "incident_image.jpg"
+        return MultipartBody.Part.createFormData("image", "incident.${format.extension}", body)
     }
 }

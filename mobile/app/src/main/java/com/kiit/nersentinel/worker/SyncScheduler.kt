@@ -26,7 +26,7 @@ object SyncScheduler {
             .getInstance(context.applicationContext)
             .enqueueUniqueWork(
                 "incident_sync_work",
-                ExistingWorkPolicy.REPLACE,
+                ExistingWorkPolicy.APPEND_OR_REPLACE,
                 request
             )
     }

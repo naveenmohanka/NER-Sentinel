@@ -1,5 +1,7 @@
 package com.kiit.nersentinel.model
 
+import androidx.room.ColumnInfo
+import java.util.UUID
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -23,5 +25,10 @@ data class IncidentReport(
 
     val imageUri: String? = null,
 
-    val offlineSynced: Boolean = false
+    val offlineSynced: Boolean = false,
+
+    @ColumnInfo(defaultValue = "''")
+    val clientReportId: String = UUID.randomUUID().toString(),
+
+    val syncError: String? = null
 )

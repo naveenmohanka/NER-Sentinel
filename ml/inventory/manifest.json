@@ -1,0 +1,46 @@
+{
+  "source": "https://gis.earthdata.nasa.gov/portal/rest/services/Landslides/COOLR_Reports_Points/FeatureServer/0/query",
+  "source_catalog": "GLC",
+  "query": "country_name = 'India' AND event_import_source = 'GLC' AND latitude >= 21.5 AND latitude <= 29.7 AND longitude >= 88 AND longitude <= 97.5",
+  "retrieved_utc": "2026-12-30T07:09:33.860616+00:00",
+  "states": [
+    "arunachal pradesh",
+    "assam",
+    "manipur",
+    "meghalaya",
+    "mizoram",
+    "nagaland",
+    "sikkim",
+    "tripura"
+  ],
+  "queried_records": 589,
+  "retained_events": 501,
+  "excluded": {
+    "outside_eight_states_or_unknown": 88
+  },
+  "by_state": {
+    "Arunachal Pradesh": 74,
+    "Assam": 94,
+    "Manipur": 102,
+    "Meghalaya": 38,
+    "Mizoram": 38,
+    "Nagaland": 91,
+    "Sikkim": 56,
+    "Tripura": 8
+  },
+  "by_location_accuracy": {
+    "100km": 4,
+    "10km": 77,
+    "1km": 92,
+    "25km": 72,
+    "50km": 60,
+    "5km": 163,
+    "exact": 11,
+    "unknown": 22
+  },
+  "date_min": "2007-04-11",
+  "date_max": "2019-07-09",
+  "sha256": "4797209118bd6737a1f47ada4add6cb22cef745d5eac4afff534cf3f6b0fd100",
+  "label": "reported event only; no verified non-events",
+  "attribution": "NASA Goddard Space Flight Center Global Landslide Catalog via COOLR"
+}

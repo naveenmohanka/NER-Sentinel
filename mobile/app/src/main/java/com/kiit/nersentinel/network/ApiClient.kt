@@ -1,33 +1,35 @@
 package com.kiit.nersentinel.network
 
+import com.kiit.nersentinel.BuildConfig
+import com.kiit.nersentinel.auth.OidcSession
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
 
 object ApiClient {
-
-    // Physical device on the current network reaches the host backend via the host LAN IP.
-    private const val BASE_URL = "http://10.0.169.50:8080/"
-
-    private val loggingInterceptor =
-        HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
-        }
-
-    private val okHttpClient =
-        OkHttpClient.Builder()
-            .addInterceptor(loggingInterceptor)
+    private val retrofit: Retrofit by lazy {
+        val client = OkHttpClient.Builder()
+            .followRedirects(!BuildConfig.FIELD_TEST)
+            .followSslRedirects(!BuildConfig.FIELD_TEST)
+            .addInterceptor { chain ->
+                val token = OidcSession.accessToken()
+                val request = chain.request().newBuilder()
+                if (token.isNotBlank()) request.header("Authorization", "Bearer $token")
+                chain.proceed(request.build())
+            }
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
             .build()
-
-    val apiService: ApiService by lazy {
         Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(
-                GsonConverterFactory.create()
-            )
+            .baseUrl(BuildConfig.API_BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(ApiService::class.java)
+    }
+
+    val apiService: ApiService by lazy { retrofit.create(ApiService::class.java) }
+    val alerts: com.kiit.nersentinel.alerts.AlertApi by lazy {
+        retrofit.create(com.kiit.nersentinel.alerts.AlertApi::class.java)
     }
 }

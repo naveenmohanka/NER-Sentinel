@@ -1,177 +1,126 @@
 package com.kiit.nersentinel.viewmodel
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.net.Uri
+import androidx.compose.runtime.*
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.android.gms.location.*
+import com.google.android.gms.tasks.CancellationTokenSource
 import com.kiit.nersentinel.data.repository.IncidentRepository
 import com.kiit.nersentinel.model.IncidentReport
-import com.kiit.nersentinel.network.ApiClient
-import com.kiit.nersentinel.network.MultipartUtils
-import com.kiit.nersentinel.network.ReportRequest
+import com.kiit.nersentinel.network.LocalImageStorage
+import com.kiit.nersentinel.network.InstallationId
+import com.kiit.nersentinel.ui.screen.*
 import com.kiit.nersentinel.worker.SyncScheduler
-import com.kiit.nersentinel.worker.SyncStatusManager
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 
-class ReportViewModel(
-    private val repository: IncidentRepository
-) : ViewModel() {
+class ReportViewModel(private val repository: IncidentRepository) : ViewModel() {
+    val reports = repository.getAllIncidents()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val _syncMessage =
-        MutableSharedFlow<String>(
-            replay = 0,
-            extraBufferCapacity = 1
-        )
+    var draft by mutableStateOf(ReportDraft())
+        private set
+    var receipt by mutableStateOf<IncidentReport?>(null)
+        private set
+    private var locationRequest: CancellationTokenSource? = null
 
-    val syncMessage: SharedFlow<String> =
-        _syncMessage
-
-    val reports = repository
-        .getAllIncidents()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
-    init {
-        viewModelScope.launch {
-            SyncStatusManager.message.collectLatest { message ->
-
-                if (message != null) {
-
-                    _syncMessage.emit(message)
-
-                    SyncStatusManager.clear()
-                }
-            }
-        }
+    fun chooseKind(code: String) {
+        if (!draft.saving) draft = draft.copy(kind = code, error = null)
     }
 
-    fun saveIncident(
-        context: Context,
-        report: IncidentReport,
-        onResult: (String) -> Unit
-    ) {
-        viewModelScope.launch {
+    fun choosePhoto(uri: String?) {
+        if (!draft.saving) draft = draft.copy(photo = uri, error = null)
+    }
 
+    fun reset() {
+        if (draft.saving) return
+        locationRequest?.cancel()
+        locationRequest = null
+        draft = ReportDraft()
+        receipt = null
+    }
+
+    @SuppressLint("MissingPermission")
+    fun locate(context: Context) {
+        if (draft.locating || draft.saving) return
+        val app = context.applicationContext
+        val allowed = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            .any { ContextCompat.checkSelfPermission(app, it) == PERMISSION_GRANTED }
+        if (!allowed) {
+            draft = draft.copy(locatingError = "Allow location access in Android settings, then try again.")
+            return
+        }
+        val token = CancellationTokenSource()
+        locationRequest = token
+        draft = draft.copy(locating = true, locatingError = null, position = null)
+        fun finish(fix: Position?) {
+            if (locationRequest !== token) return
+            locationRequest = null
+            draft = draft.copy(locating = false, position = fix, locatingError =
+                if (fix == null) "No location found. Check Location is on and try again." else null)
+        }
+        try {
+            val request = CurrentLocationRequest.Builder()
+                .setMaxUpdateAgeMillis(15_000).setDurationMillis(20_000)
+                .setPriority(Priority.PRIORITY_HIGH_ACCURACY).build()
+            LocationServices.getFusedLocationProviderClient(app).getCurrentLocation(request, token.token)
+                .addOnCompleteListener { task ->
+                    val location = if (task.isSuccessful) task.result else null
+                    finish(location?.let {
+                        Position(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy.toInt() else null)
+                    })
+                }
+        } catch (_: SecurityException) { finish(null) }
+    }
+
+    fun submit(context: Context) {
+        val input = draft
+        if (!input.ready) return
+        val kind = input.kind ?: return
+        val position = input.position ?: return
+        val app = context.applicationContext
+        draft = input.copy(saving = true, error = null)
+        viewModelScope.launch {
+            var localPhoto: Uri? = null
+            val report: IncidentReport
             try {
-
-                val incidentId =
-                    repository.saveIncident(report)
-
-                val response =
-                    if (!report.imageUri.isNullOrBlank()) {
-
-                        val reportData =
-                            createMultipartReportData(
-                                report = report,
-                                offlineSynced = false
-                            )
-
-                        val imagePart =
-                            MultipartUtils.createImagePart(
-                                context,
-                                report.imageUri
-                            )
-
-                        ApiClient.apiService.submitReportWithImage(
-                            reportData = reportData,
-                            image = imagePart
-                        )
-
-                    } else {
-
-                        ApiClient.apiService.submitReport(
-                            buildReportRequest(
-                                report = report,
-                                offlineSynced = false
-                            )
-                        )
-                    }
-
-                if (response.isSuccessful) {
-
-                    repository.markIncidentAsSynced(incidentId)
-
-                    onResult(
-                        "Report submitted and synced successfully"
-                    )
-
-                } else {
-
-                    SyncScheduler.schedule(context)
-
-                    onResult(
-                        "Saved offline. Sync scheduled."
-                    )
+                localPhoto = input.photo?.let {
+                    withContext(Dispatchers.IO) { LocalImageStorage.copyToAppStorage(app, Uri.parse(it)) }
                 }
-
-            } catch (e: Exception) {
-
-                e.printStackTrace()
-
-                SyncScheduler.schedule(context)
-
-                onResult(
-                    "Saved offline. Will sync automatically."
-                )
+                val deviceId = withContext(Dispatchers.IO) { InstallationId.get(app) }
+                report = IncidentReport(deviceId = deviceId, reportType = kind,
+                    lat = position.lat, lng = position.lng, imageUri = localPhoto?.toString())
+                repository.saveIncident(report)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                withContext(Dispatchers.IO) { localPhoto?.path?.let { File(it).delete() } }
+                val message = if (input.photo != null && localPhoto == null)
+                    "Couldn’t save the photo. Use a JPEG or PNG up to 10 MB, or remove it."
+                else "Couldn’t save the report. Check free space and try again."
+                draft = input.copy(error = message)
+                return@launch
             }
+            draft = ReportDraft()
+            receipt = report
+            SyncScheduler.schedule(app)
         }
     }
 
-    private fun buildReportRequest(
-        report: IncidentReport,
-        offlineSynced: Boolean
-    ): ReportRequest {
-
-        return ReportRequest(
-            deviceId = report.deviceId,
-            lat = report.lat,
-            lng = report.lng,
-            reportType = report.reportType,
-            timestamp = report.timestamp,
-            offlineSynced = offlineSynced
-        )
+    fun retryReport(context: Context, id: Long) {
+        viewModelScope.launch {
+            repository.retry(id)
+            SyncScheduler.schedule(context.applicationContext)
+        }
     }
 
-    private fun createMultipartReportData(
-        report: IncidentReport,
-        offlineSynced: Boolean
-    ): Map<String, RequestBody> {
-
-        val mediaType =
-            "text/plain".toMediaTypeOrNull()
-
-        return mapOf(
-            "device_id" to report.deviceId
-                .toRequestBody(mediaType),
-
-            "lat" to report.lat
-                .toString()
-                .toRequestBody(mediaType),
-
-            "lng" to report.lng
-                .toString()
-                .toRequestBody(mediaType),
-
-            "report_type" to report.reportType
-                .toRequestBody(mediaType),
-
-            "timestamp" to report.timestamp
-                .toString()
-                .toRequestBody(mediaType),
-
-            "offline_synced" to offlineSynced
-                .toString()
-                .toRequestBody(mediaType)
-        )
-    }
+    override fun onCleared() { locationRequest?.cancel() }
 }

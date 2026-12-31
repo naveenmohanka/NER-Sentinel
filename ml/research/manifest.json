@@ -1,0 +1,24 @@
+{
+  "source_inventory_sha256": "4797209118bd6737a1f47ada4add6cb22cef745d5eac4afff534cf3f6b0fd100",
+  "output_sha256": "a026997d71af1d0b0c42a5d7fa37f74cd9dccc04db87dd850b6c42a8edb707a8",
+  "weather_source": "https://archive-api.open-meteo.com/v1/archive",
+  "weather_model": "ERA5 reanalysis",
+  "generated_utc": "2026-12-30T07:15:37.738980+00:00",
+  "labels": "1 = reported event, 0 = unlabelled matched background; not confirmed absence",
+  "selection": "exact/1km/5km rain/downpour/continuous_rain; one event per cell/day",
+  "matching": "same 0.25 degree cell and month; background >7 days from known reports",
+  "split": "train before 2015 on non-holdout cells; test from 2015 on hashed holdout cells",
+  "matched_pairs": 200,
+  "rows": 400,
+  "excluded": {
+    "excluded_accuracy_or_trigger": 271,
+    "duplicate_cell_day": 28,
+    "no_matched_background": 2
+  },
+  "split_counts": {
+    "train": 142,
+    "excluded_split": 218,
+    "test": 40
+  },
+  "warning": "Retrospective reanalysis and weak labels; unsuitable for operational forecasting."
+}

@@ -1,537 +1,167 @@
 package com.kiit.nersentinel.ui.screen
 
 import android.Manifest
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.util.Log
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.google.android.gms.location.LocationServices
-import com.kiit.nersentinel.data.local.DatabaseProvider
-import com.kiit.nersentinel.data.repository.IncidentRepository
 import com.kiit.nersentinel.model.IncidentReport
-import com.kiit.nersentinel.network.LocalImageStorage
-import com.kiit.nersentinel.ui.components.IncidentOption
+import com.kiit.nersentinel.ui.components.*
+import com.kiit.nersentinel.ui.theme.*
 import com.kiit.nersentinel.viewmodel.ReportViewModel
-import com.kiit.nersentinel.viewmodel.ReportViewModelFactory
+import java.util.Locale
 
 @Composable
-fun ReportIncidentScreen() {
-
-    val context = LocalContext.current
-
-    val database = remember {
-        DatabaseProvider.getDatabase(context)
+fun ReportIncidentScreen(vm: ReportViewModel, back: () -> Unit) {
+    val app = LocalContext.current.applicationContext
+    val permissions = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        vm.locate(app)
     }
-
-    val repository = remember {
-        IncidentRepository(database.incidentDao())
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if (it != null) vm.choosePhoto(it.toString())
     }
+    ReportForm(vm.draft, back, vm::chooseKind, locate = {
+        if (permissions.any { ContextCompat.checkSelfPermission(app, it) == PERMISSION_GRANTED }) vm.locate(app)
+        else permission.launch(permissions)
+    }, addPhoto = { gallery.launch(arrayOf("image/jpeg", "image/png")) },
+        removePhoto = { vm.choosePhoto(null) }, save = { vm.submit(app) })
+}
 
-    val factory = remember {
-        ReportViewModelFactory(repository)
-    }
-
-    val reportViewModel: ReportViewModel = viewModel(
-        factory = factory
-    )
-
-    val reports by reportViewModel.reports.collectAsState()
-
-    var selectedIncident by remember {
-        mutableStateOf<String?>(null)
-    }
-
-    var selectedImageUri by remember {
-        mutableStateOf<Uri?>(null)
-    }
-
-    var latitude by remember {
-        mutableStateOf<Double?>(null)
-    }
-
-    var longitude by remember {
-        mutableStateOf<Double?>(null)
-    }
-
-    var locationStatus by remember {
-        mutableStateOf("Location not fetched")
-    }
-
-    LaunchedEffect(Unit) {
-        reportViewModel.syncMessage.collect { message ->
-
-            locationStatus = message
-
-            Log.d(
-                "NER_SENTINEL",
-                message
-            )
-        }
-    }
-
-    val fusedLocationClient = remember {
-        LocationServices.getFusedLocationProviderClient(context)
-    }
-
-    fun fetchLocation() {
-
-        locationStatus = "Fetching location..."
-
-        fusedLocationClient.lastLocation
-            .addOnSuccessListener { location ->
-
-                if (location != null) {
-
-                    latitude = location.latitude
-                    longitude = location.longitude
-
-                    locationStatus =
-                        "Location fetched successfully"
-
-                } else {
-
-                    locationStatus =
-                        "Unable to fetch location"
+@Composable
+fun ReportForm(input: ReportDraft, back: () -> Unit, select: (String) -> Unit,
+               locate: () -> Unit, addPhoto: () -> Unit, removePhoto: () -> Unit, save: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Stack fields on tall tablets so the last control stays close to Submit.
+        val wide = maxWidth >= 600.dp
+        val split = wide && maxHeight < 890.dp
+        val roomy = wide && !split
+        Column(Modifier.fillMaxSize()) {
+            PageHeader("Report an Incident", back, "Field report · Works offline")
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp).padding(bottom = 16.dp)) {
+                Row(Modifier.fillMaxWidth().background(palette.tertiaryContainer, fieldShape).padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Symbol(Mark.Info, 20.dp, palette.onTertiaryContainer)
+                    Text("Report only from a safe place. This does not call emergency services.",
+                        style = if (roomy) type.bodyMedium else type.bodySmall, color = palette.onTertiaryContainer)
                 }
-            }
-            .addOnFailureListener {
-
-                locationStatus =
-                    "Failed to fetch location"
-            }
-    }
-
-    val locationPermissionLauncher =
-        rememberLauncherForActivityResult(
-            contract =
-                ActivityResultContracts.RequestMultiplePermissions()
-        ) { permissions ->
-
-            val fineGranted =
-                permissions[
-                    Manifest.permission.ACCESS_FINE_LOCATION
-                ] == true
-
-            val coarseGranted =
-                permissions[
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ] == true
-
-            if (fineGranted || coarseGranted) {
-
-                fetchLocation()
-
-            } else {
-
-                locationStatus =
-                    "Location permission denied"
-            }
-        }
-
-    val imagePickerLauncher =
-        rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.OpenDocument()
-        ) { uri ->
-
-            if (uri != null) {
-
-                try {
-
-                    val localImageUri =
-                        LocalImageStorage.copyToAppStorage(
-                            context = context,
-                            sourceUri = uri
-                        )
-
-                    selectedImageUri = localImageUri
-
-                    Log.d(
-                        "NER_SENTINEL",
-                        "Image copied locally: $localImageUri"
-                    )
-
-                } catch (e: Exception) {
-
-                    Log.e(
-                        "NER_SENTINEL",
-                        "Failed to store image locally",
-                        e
-                    )
-
-                    locationStatus =
-                        "Failed to save selected image"
-                }
-            }
-        }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState()),
-
-        verticalArrangement =
-            Arrangement.spacedBy(10.dp)
-    ) {
-
-        Spacer(
-            modifier = Modifier.height(2.dp)
-        )
-
-        Text(
-            text = "Report an Incident",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Text(
-            text =
-                "Help authorities identify hazards and protect your community.",
-
-            style =
-                MaterialTheme.typography.bodyMedium
-        )
-
-        Spacer(
-            modifier = Modifier.height(2.dp)
-        )
-
-        Text(
-            text = "Select Incident Type",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        IncidentOption(
-            title = "Crack Spotted",
-            description =
-                "Visible cracks on slopes or roads",
-
-            selected =
-                selectedIncident == "crack_spotted",
-
-            onClick = {
-                selectedIncident = "crack_spotted"
-            }
-        )
-
-        IncidentOption(
-            title = "Slope Movement",
-            description =
-                "Ground or slope movement observed",
-
-            selected =
-                selectedIncident == "slope_movement",
-
-            onClick = {
-                selectedIncident = "slope_movement"
-            }
-        )
-
-        IncidentOption(
-            title = "Minor Landslide",
-            description =
-                "Small debris or soil movement",
-
-            selected =
-                selectedIncident == "minor_landslide",
-
-            onClick = {
-                selectedIncident = "minor_landslide"
-            }
-        )
-
-        IncidentOption(
-            title = "Major Landslide",
-            description =
-                "Major slope failure or landslide",
-
-            selected =
-                selectedIncident == "major_landslide",
-
-            onClick = {
-                selectedIncident = "major_landslide"
-            }
-        )
-
-        IncidentOption(
-            title = "Road Blockage",
-            description =
-                "Road blocked due to debris or landslide",
-
-            selected =
-                selectedIncident == "road_blockage",
-
-            onClick = {
-                selectedIncident = "road_blockage"
-            }
-        )
-
-        Spacer(
-            modifier = Modifier.height(8.dp)
-        )
-
-        Text(
-            text = "Add Incident Photo",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        OutlinedButton(
-            onClick = {
-                imagePickerLauncher.launch(
-                    arrayOf("image/*")
-                )
-            },
-
-            modifier =
-                Modifier.fillMaxWidth()
-        ) {
-
-            Text(
-                "Select Photo from Gallery"
-            )
-        }
-
-        if (selectedImageUri != null) {
-
-            AsyncImage(
-                model = selectedImageUri,
-                contentDescription =
-                    "Selected incident image",
-
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-            )
-        }
-
-        Spacer(
-            modifier = Modifier.height(8.dp)
-        )
-
-        Text(
-            text = "Location",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        OutlinedButton(
-            onClick = {
-
-                val fineGranted =
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.ACCESS_FINE_LOCATION
-                    ) == PackageManager.PERMISSION_GRANTED
-
-                val coarseGranted =
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
-                    ) == PackageManager.PERMISSION_GRANTED
-
-                if (fineGranted || coarseGranted) {
-
-                    fetchLocation()
-
-                } else {
-
-                    locationPermissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        )
-                    )
-                }
-            },
-
-            modifier =
-                Modifier.fillMaxWidth()
-        ) {
-
-            Text(
-                "Get Current Location"
-            )
-        }
-
-        Text(
-            text = locationStatus,
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        if (latitude != null && longitude != null) {
-
-            Text(
-                text =
-                    "Lat: $latitude\nLng: $longitude",
-
-                style =
-                    MaterialTheme.typography.bodyMedium
-            )
-        }
-
-        Button(
-            onClick = {
-
-                if (selectedIncident == null) {
-
-                    locationStatus =
-                        "Please select an incident type"
-
-                    return@Button
-                }
-
-                if (
-                    latitude == null ||
-                    longitude == null
-                ) {
-
-                    locationStatus =
-                        "Please fetch your location"
-
-                    return@Button
-                }
-
-                val report =
-                    IncidentReport(
-                        deviceId = "phone_001",
-                        lat = latitude!!,
-                        lng = longitude!!,
-                        reportType = selectedIncident!!,
-                        timestamp =
-                            System.currentTimeMillis(),
-
-                        offlineSynced = false,
-
-                        imageUri =
-                            selectedImageUri?.toString()
-                    )
-
-                reportViewModel.saveIncident(
-                    context = context,
-                    report = report
-                ) { result ->
-
-                    locationStatus = result
-
-                    Log.d(
-                        "NER_SENTINEL",
-                        result
-                    )
-                }
-            },
-
-            modifier =
-                Modifier.fillMaxWidth()
-        ) {
-
-            Text(
-                "Submit Report"
-            )
-        }
-
-        Spacer(
-            modifier = Modifier.height(16.dp)
-        )
-
-        Text(
-            text = "Recent Reports",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        if (reports.isEmpty()) {
-
-            Text(
-                text = "No reports submitted yet.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-        } else {
-
-            reports.take(5).forEach { report ->
-
-                Card(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                ) {
-
-                    Column(
-                        modifier =
-                            Modifier.padding(16.dp)
-                    ) {
-
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth(),
-
-                            verticalAlignment =
-                                Alignment.CenterVertically,
-
-                            horizontalArrangement =
-                                Arrangement.SpaceBetween
-                        ) {
-
-                            Text(
-                                text =
-                                    report.reportType
-                                        .replace("_", " ")
-                                        .uppercase()
-                            )
-
-                            Text(
-                                text =
-                                    if (report.offlineSynced) {
-                                        "SYNCED"
-                                    } else {
-                                        "PENDING"
-                                    }
-                            )
-                        }
-
-                        Spacer(
-                            modifier =
-                                Modifier.height(6.dp)
-                        )
-
-                        Text(
-                            text = "Lat: ${report.lat}"
-                        )
-
-                        Text(
-                            text = "Lng: ${report.lng}"
-                        )
+                if (split) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        Column(Modifier.weight(1f)) { IncidentTypes(input, select) }
+                        Column(Modifier.weight(1f)) { Attachments(input, locate, addPhoto, removePhoto) }
                     }
+                } else {
+                    if (roomy) Spacer(Modifier.height(12.dp))
+                    IncidentTypes(input, select, roomy)
+                    if (roomy) Spacer(Modifier.height(12.dp))
+                    Attachments(input, locate, addPhoto, removePhoto)
+                }
+            }
+            Surface(color = palette.surface, shadowElevation = 5.dp) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(input.error ?: input.prompt, Modifier.fillMaxWidth(), style = type.bodySmall,
+                        color = if (input.error == null) palette.onSurfaceVariant else palette.error,
+                        textAlign = TextAlign.Center)
+                    PrimaryAction(if (input.saving) "Saving…" else "Submit report", input.ready, save)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun IncidentTypes(input: ReportDraft, select: (String) -> Unit, roomy: Boolean = false) {
+    SectionTitle(Mark.Warning, "What happened?", "Choose the closest incident type.")
+    Panel(Modifier.selectableGroup()) {
+        incidentKinds.forEachIndexed { index, item ->
+            if (index > 0) HorizontalDivider(Modifier.padding(start = if (roomy) 74.dp else 54.dp))
+            IncidentOption(item, input.kind == item.code, !input.saving, roomy) { select(item.code) }
+        }
+    }
+}
+
+@Composable
+private fun Attachments(input: ReportDraft, locate: () -> Unit, addPhoto: () -> Unit, removePhoto: () -> Unit) {
+    SectionTitle(Mark.Pin, "Incident location", "Add a location from a safe place.")
+    val fix = input.position
+    FieldButton(Mark.Pin, when {
+        input.locating -> "Finding location…"
+        fix != null -> "Update location"
+        else -> "Use current location"
+    }, fix?.let {
+        String.format(Locale.US, "%.5f, %.5f", it.lat, it.lng) +
+            (it.accuracy?.let { metres -> "   ±$metres m" } ?: "")
+    } ?: "Your location will be shared with this report.",
+        !input.saving && !input.locating, locate)
+    input.locatingError?.let {
+        Text(it, Modifier.padding(top = 6.dp), style = type.bodyMedium, color = palette.error)
+    }
+    SectionTitle(Mark.Photo, "Photo evidence", "Optional attachment")
+    if (input.photo != null) {
+        Box {
+            AsyncImage(input.photo, "Selected incident photo", Modifier.fillMaxWidth().height(180.dp)
+                .clip(panelShape).background(palette.surfaceVariant), contentScale = ContentScale.Fit)
+            if (!input.saving) Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                CircleAction(Mark.Close, "Remove photo", removePhoto)
+            }
+        }
+        TextButton(onClick = addPhoto, enabled = !input.saving) { Text("Replace photo") }
+    } else {
+        FieldButton(Mark.Photo, "Attach a photo", "Optional · JPEG or PNG, up to 10 MB",
+            !input.saving, addPhoto)
+    }
+}
+
+@Composable
+private fun FieldButton(icon: Mark, title: String, hint: String, enabled: Boolean, action: () -> Unit) {
+    Surface(onClick = action, enabled = enabled, color = palette.surface, shape = panelShape,
+        border = BorderStroke(1.dp, palette.outlineVariant)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = type.titleMedium)
+                Hint(hint)
+            }
+            Symbol(Mark.Next, 18.dp, palette.primary)
+        }
+    }
+}
+
+@Composable
+fun ReportReceipt(report: IncidentReport, done: () -> Unit, history: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Spacer(Modifier.height(36.dp))
+        Box(Modifier.size(84.dp).background(palette.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+            Symbol(Mark.Check, 44.dp, palette.onPrimaryContainer)
+        }
+        Text("Report saved", style = type.headlineMedium)
+        val message = when (report.delivery()) {
+            Delivery.Queued -> "Your report is stored on this device. It will upload when connected."
+            Delivery.Sent -> "Your report has reached the server and is ready for review."
+            Delivery.Failed -> "Your report is on this device. Open My reports to retry the upload."
+        }
+        Text(message, color = palette.onSurfaceVariant, textAlign = TextAlign.Center)
+        Panel { ReportLine(report, history) }
+        Button(onClick = done, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = fieldShape) {
+            Text("Back to home")
+        }
+        TextButton(onClick = history) { Text("View my reports") }
     }
 }
