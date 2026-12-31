@@ -98,7 +98,7 @@ public class ImageStore {
         }
     }
 
-    private byte[] readOriginal(String key) {
+    byte[] readOriginal(String key) {
         if (key == null || !key.matches("[0-9a-f-]{36}[.](jpg|png)"))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Image unavailable");
         try {

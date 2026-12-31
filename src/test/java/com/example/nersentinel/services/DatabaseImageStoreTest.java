@@ -44,4 +44,21 @@ class DatabaseImageStoreTest {
         restarted.remove(retry);
         assertThrows(ResponseStatusException.class, () -> images.preview(key));
     }
+    @Test
+    void migrationPreservesKeysAndRejectsConflicts(@TempDir Path directory) throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB), "png", bytes);
+        var files = new ImageStore(directory.toString());
+        String key = files.save(new MockMultipartFile("image", bytes.toByteArray()));
+        var migration = new EvidenceMigration(jdbc, directory.toString(), "database");
+        try {
+            migration.migrate(key);
+            migration.migrate(key);
+            assertArrayEquals(files.preview(key), images.preview(key));
+            jdbc.update("UPDATE evidence_images SET image_bytes = ? WHERE image_key = ?", new byte[]{1}, key);
+            assertThrows(IllegalStateException.class, () -> migration.migrate(key));
+            assertTrue(Files.exists(directory.resolve(key)));
+        } finally { images.remove(key); }
+    }
+
 }

@@ -13,9 +13,12 @@ field reports. The default remains `filesystem`.
   Production API routes validate JWT issuer, audience and required scopes.
 - Set `CORS_ORIGINS` to the exact HTTPS dashboard origin.
 - Set `SENTINEL_STORAGE_MODE=database`. The schema creates an `evidence_images`
-  table. Existing filesystem images are not copied automatically. Keep the old
-  storage available and migrate its keys and original bytes before switching
-  an existing deployment. Back up the database and verify protected previews.
+  table. To migrate an existing deployment, back up the database and uploads,
+  stop writers, mount the old uploads at `UPLOAD_DIR`, and temporarily set
+  `SENTINEL_MIGRATE_FILES=true` alongside database mode. Startup copies only
+  referenced images, preserving keys and checking existing content. Missing or
+  conflicting files stop startup. Remove the migration flag after success and
+  verify protected previews before resuming writes. Source files are retained.
 - FCM is disabled by default. To test it in staging, configure
   `SENTINEL_PUSH_ENABLED=true`, `FCM_PROJECT_ID` and server-side Application
   Default Credentials with messaging permission. Keep credentials out of Git.
