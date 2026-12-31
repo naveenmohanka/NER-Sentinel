@@ -25,10 +25,11 @@ export default function CommandShell({ children }: { children: ReactNode }) {
             aria-expanded={open} aria-controls="command-navigation" onClick={() => setOpen(!open)}>
             <Icon name={open ? "close" : "menu"} />
           </button>
-          <div><span className="header-section">Command centre</span><strong>{current?.label ?? "Workspace"}</strong></div>
+          <div><span className="header-section">State operations workspace</span><strong>{current?.label ?? "Workspace"}</strong></div>
         </div>
         <div className="header-actions">
           <span className="research-status"><span /> {process.env.NEXT_PUBLIC_REHEARSAL_DATA === "1" ? "Synthetic demo" : "Research prototype"}</span>
+          <Link className="icon-button header-alerts" href="/alerts-status" aria-label="Open alert review"><Icon name="notifications_active" /></Link>
           <Link className="icon-button header-settings" href="/settings" aria-label="Connection settings"><Icon name="settings" /></Link>
         </div>
       </header>

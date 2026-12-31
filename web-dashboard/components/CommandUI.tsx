@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Icon } from "./Sidebar";
 import type { FeedStatus } from "@/lib/command-feed";
 
-export function PageHeading({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
-  return <div className="page-heading"><div><h1>{title}</h1><p>{description}</p></div>
+export function PageHeading({ title, description, eyebrow, children }: { title: string; description: string; eyebrow?: string; children?: ReactNode }) {
+  return <div className="page-heading"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1>{title}</h1><p>{description}</p></div>
     {children && <div className="heading-actions">{children}</div>}</div>;
 }
 export function FeedIndicator({ status, updated }: { status: FeedStatus; updated: Date | null }) {
