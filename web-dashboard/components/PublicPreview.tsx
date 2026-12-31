@@ -5,6 +5,7 @@ import { useZones, type Feed } from "@/lib/command-feed";
 import type { FieldReport } from "@/lib/sentinel-api";
 import LiveRiskMap, { type MapFocus } from "./LiveRiskMap";
 import { Icon } from "./Sidebar";
+import CivicMark from "./CivicMark";
 
 const noReports: Feed<FieldReport> = {
   data: [], status: "denied", updated: null, refresh: () => {},
@@ -13,21 +14,21 @@ const noReports: Feed<FieldReport> = {
 export default function PublicPreview() {
   const zones = useZones();
   const [focus, setFocus] = useState<MapFocus | null>(null);
-  return <main className="mx-auto max-w-[1500px] p-4 md:p-8 section-stack">
-    <header className="panel panel-body">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="brand-symbol"><Icon name="shield" /></span>
-          <div><p className="text-sm font-semibold text-teal-800">NER Sentinel</p>
-            <h1 className="text-2xl font-bold">Gangtok situation preview</h1></div>
-        </div>
+  return <main className="preview-workspace">
+    <header className="preview-masthead">
+      <div className="preview-masthead-inner">
+        <div className="preview-brand"><span className="brand-symbol"><CivicMark /></span>
+          <div><strong>NER Sentinel</strong><span>Disaster intelligence</span></div></div>
         <span className="research-status"><span /> Read-only preview</span>
       </div>
-      <p className="mt-3 text-sm text-slate-600">Sample pilot boundaries and public reference data.
-        Officer review, reports and notifications require an authenticated deployment.
-        This preview cannot issue emergency warnings.</p>
-      <button className="btn mt-3" type="button" onClick={zones.refresh}><Icon name="refresh" /> Refresh zones</button>
     </header>
+    <div className="preview-content section-stack">
+      <section className="preview-intro">
+        <div><p className="eyebrow">Sikkim · Pilot monitoring</p><h1>Gangtok situation overview</h1>
+          <p>Explore public pilot zones and the mapped road network. Officer reviews and alerts require an authenticated workspace.</p></div>
+        <button className="btn btn-primary" type="button" onClick={zones.refresh}><Icon name="refresh" /> Refresh data</button>
+      </section>
+      <div className="preview-caution"><Icon name="info" /><span>Sample boundaries for research. This preview cannot issue emergency warnings.</span></div>
     <LiveRiskMap zones={zones} reports={noReports} focus={focus} selectReport={() => {}}
       clearFocus={() => setFocus(null)} />
     <section className="panel">
@@ -46,5 +47,6 @@ export default function PublicPreview() {
           <p className="text-sm text-slate-600">Assessment: {zone.assessment_mode || "Unavailable"}</p>
         </article>)}
     </section>
+    </div>
   </main>;
 }
