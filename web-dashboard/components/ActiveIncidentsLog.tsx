@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useFragmentTarget } from "@/lib/fragment-target";
 import { type Feed, reportLabel, reportIcon, timeLabel, reportCount } from "@/lib/command-feed";
 import type { FieldReport, ReviewStatus } from "@/lib/sentinel-api";
 import { FeedIndicator, FeedProblem, EmptyState, StatusPill } from "./CommandUI";
@@ -18,12 +19,33 @@ export default function ActiveIncidentsLog({ feed, locate, locatedId, initialFil
   const [query, search] = useState("");
   const [selected, select] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const target = useFragmentTarget("report");
+  const [dismissedTarget, dismissTarget] = useState<string | null>(null);
+  const activeTarget = target !== dismissedTarget ? target : null;
+  const activeFilter = activeTarget ? "ALL" : filter;
+  const activeSelection = activeTarget ?? selected;
+  const targetFound = !!activeTarget && feed.data.some(r => r.report_id === activeTarget);
+  useEffect(() => {
+    if (!activeTarget || !targetFound || feed.status !== "ready") return;
+    const frame = requestAnimationFrame(() => {
+      const row = document.getElementById("report-" + activeTarget);
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeTarget, targetFound, feed.status]);
+  function selectReport(id: string) {
+    if (activeTarget) dismissTarget(activeTarget);
+    select(activeSelection === id ? null : id);
+    setNotice("");
+  }
   const needle = query.trim().toLowerCase();
-  const shown = feed.data.filter(r => (filter === "ALL" || r.review_status === filter) &&
+  const shown = feed.data.filter(r => (activeFilter === "ALL" || r.review_status === activeFilter) &&
     (!needle || [reportLabel(r.report_type), r.report_type, r.zone_id ?? "outside sample zones", r.report_id]
       .some(text => text.toLowerCase().includes(needle))));
 
   function changeFilter(next: Filter) {
+    if (activeTarget) dismissTarget(activeTarget);
     setFilter(next); select(null); setNotice("");
   }
   function saved(next: ReviewStatus) {
@@ -42,7 +64,7 @@ export default function ActiveIncidentsLog({ feed, locate, locatedId, initialFil
     </div>
     <div className="px-4 pb-4 flex flex-wrap justify-between gap-3">
       <div className="filter-tabs" aria-label="Review status">
-        {filters.map(key => <button type="button" key={key} aria-pressed={filter === key}
+        {filters.map(key => <button type="button" key={key} aria-pressed={activeFilter === key}
           onClick={() => changeFilter(key)}>{labels[key]} · {reportCount(feed, key === "ALL" ? undefined : key)}</button>)}
       </div>
       <label className="flex items-center min-w-0 gap-2 rounded-lg border border-slate-200 px-3 text-slate-600">
@@ -51,6 +73,9 @@ export default function ActiveIncidentsLog({ feed, locate, locatedId, initialFil
           placeholder="Type, zone or report ID" className="w-44 min-w-0 py-2 text-sm outline-none text-slate-800" />
       </label>
     </div>
+    {activeTarget && feed.status === "ready" && !targetFound && <p className="notice mx-4 mb-3" role="status">
+      The linked report is unavailable in the current report feed.
+    </p>}
     {notice && <p role="status" className="mx-4 mb-3 rounded-lg bg-teal-50 p-3 text-sm font-semibold text-teal-900">{notice}</p>}
     {feed.status !== "ready" ? <div className="panel-body panel-rule"><FeedProblem status={feed.status} subject="field reports" retry={feed.refresh} /></div>
       : !shown.length ? <div className="panel-body panel-rule"><EmptyState icon="fact_check"
@@ -59,7 +84,7 @@ export default function ActiveIncidentsLog({ feed, locate, locatedId, initialFil
         {needle && <button className="btn" type="button" onClick={() => search("")}>Clear search</button>}
       </EmptyState></div>
       : <ul className="border-t border-slate-200">
-        {shown.map(r => <li key={r.report_id} className={"report-row " + (selected === r.report_id ? "expanded" : "")}>
+        {shown.map(r => <li key={r.report_id} id={"report-" + r.report_id} tabIndex={-1} className={"report-row " + (activeSelection === r.report_id ? "expanded" : "")}>
           <div className="flex items-start gap-3">
             <span className="report-icon"><Icon name={reportIcon(r.report_type)} /></span>
             <div className="min-w-0 flex-1">
@@ -77,19 +102,17 @@ export default function ActiveIncidentsLog({ feed, locate, locatedId, initialFil
             </div>
             <div className="hidden md:flex flex-wrap items-center gap-2">
               <button type="button" className="btn" onClick={() => locate(r.report_id)}><Icon name="my_location" /> Locate on map</button>
-              <button type="button" aria-expanded={selected === r.report_id}
-                className={"btn " + (r.review_status === "PENDING" ? "btn-primary" : "")} onClick={() => {
-                  select(selected === r.report_id ? null : r.report_id); setNotice("");
-                }}>{selected === r.report_id ? "Close review" : "Review report"}<Icon name="chevron_right" /></button>
+              <button type="button" aria-expanded={activeSelection === r.report_id}
+                className={"btn " + (r.review_status === "PENDING" ? "btn-primary" : "")} onClick={() => selectReport(r.report_id)}>{activeSelection === r.report_id ? "Close review" : "Review report"}<Icon name="chevron_right" /></button>
             </div>
           </div>
           <div className="flex md:hidden flex-wrap gap-2 mt-3">
             <button type="button" className="btn" onClick={() => locate(r.report_id)}><Icon name="my_location" /> Locate on map</button>
-            <button type="button" className="btn btn-primary" aria-expanded={selected === r.report_id}
-              onClick={() => { select(selected === r.report_id ? null : r.report_id); setNotice(""); }}>
-              {selected === r.report_id ? "Close review" : "Review report"}</button>
+            <button type="button" className="btn btn-primary" aria-expanded={activeSelection === r.report_id}
+              onClick={() => selectReport(r.report_id)}>
+              {activeSelection === r.report_id ? "Close review" : "Review report"}</button>
           </div>
-          {selected === r.report_id && <ReviewPanel key={r.report_id + ":" + r.review_version} report={r} refresh={feed.refresh} saved={saved} />}
+          {activeSelection === r.report_id && <ReviewPanel key={r.report_id + ":" + r.review_version} report={r} refresh={feed.refresh} saved={saved} />}
         </li>)}
       </ul>}
   </section>;
