@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { targetHref, useFragmentTarget } from "@/lib/fragment-target";
 import Link from "next/link";
 import { apiBase, apiHeaders } from "@/lib/sentinel-api";
 import { useAlerts, timeLabel, type PilotAlert } from "@/lib/command-feed";
@@ -82,7 +83,25 @@ export default function AlertsPage() {
   const [selected, select] = useState<string | null>(null);
   const [language, setLanguage] = useState("en");
   const [notice, setNotice] = useState("");
-  const visible = feed.data.filter(a => filter === "ALL" || a.status === filter)
+  const target = useFragmentTarget("alert");
+  const [dismissedTarget, dismissTarget] = useState<string | null>(null);
+  const activeTarget = target !== dismissedTarget ? target : null;
+  const activeFilter = activeTarget ? "ALL" : filter;
+  const activeSelection = activeTarget ?? selected;
+  const targetFound = !!activeTarget && feed.data.some(a => a.id === activeTarget);
+  useEffect(() => {
+    if (!activeTarget || !targetFound || feed.status !== "ready") return;
+    const frame = requestAnimationFrame(() => {
+      const row = document.getElementById("alert-" + activeTarget);
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeTarget, targetFound, feed.status]);
+  function clearTarget() {
+    if (activeTarget) dismissTarget(activeTarget);
+  }
+  const visible = feed.data.filter(a => activeFilter === "ALL" || a.status === activeFilter)
     .sort((a, b) => Number(b.status === "PENDING") - Number(a.status === "PENDING") || b.createdAt - a.createdAt);
   const count = (status?: string) => feed.status === "ready" ? feed.data.filter(a => !status || a.status === status).length : "—";
 
@@ -101,7 +120,7 @@ export default function AlertsPage() {
       <span className="pending-callout-icon"><Icon name="notifications_active" /></span>
       <div><strong>Pending notices need review</strong><p>Check the source report before deciding whether to publish.</p></div>
       <button className="btn btn-primary" type="button" onClick={() => {
-        setFilter("PENDING"); select(null); setNotice("");
+        clearTarget(); setFilter("PENDING"); select(null); setNotice("");
         document.getElementById("alert-queue")?.scrollIntoView({ block: "start" });
       }}>Review pending <Icon name="arrow_forward" /></button>
     </section>}
@@ -111,8 +130,8 @@ export default function AlertsPage() {
         <FeedIndicator status={feed.status} updated={feed.updated} /></div>
       <div className="px-4 pb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="filter-tabs" aria-label="Alert status">
-          {filters.map(status => <button type="button" key={status} aria-pressed={filter === status}
-            onClick={() => { setFilter(status); select(null); }}>
+          {filters.map(status => <button type="button" key={status} aria-pressed={activeFilter === status}
+            onClick={() => { clearTarget(); setFilter(status); select(null); }}>
             {status === "ALL" ? "All" : status.charAt(0) + status.slice(1).toLowerCase()} · {count(status === "ALL" ? undefined : status)}
           </button>)}
         </div>
@@ -122,11 +141,14 @@ export default function AlertsPage() {
           </select>
         </label>
       </div>
+      {activeTarget && feed.status === "ready" && !targetFound && <p className="notice mx-4 mb-3" role="status">
+        The linked alert is unavailable in the current alert queue.
+      </p>}
       {notice && <p role="status" className="mx-4 mb-3 notice">{notice}</p>}
       {feed.status !== "ready" ? <div className="panel-body panel-rule"><FeedProblem status={feed.status} subject="alert queue" retry={feed.refresh} /></div>
         : !visible.length ? <div className="panel-body panel-rule"><EmptyState icon="notifications_none" title="No matching alerts" detail="No alerts returned for this filter." /></div>
         : <div className="panel-rule p-4 space-y-3">
-          {visible.map(a => <article key={a.id} className={"alert-record " + (a.status === "PENDING" ? "needs-review" : "")}>
+          {visible.map(a => <article key={a.id} id={"alert-" + a.id} tabIndex={-1} className={"alert-record " + (a.status === "PENDING" ? "needs-review" : "")}>
             <div className="p-4">
               <div className="flex flex-wrap gap-2 items-center">
                 <span className="report-icon"><Icon name="notifications_active" /></span>
@@ -137,14 +159,14 @@ export default function AlertsPage() {
               <p className="alert-message">{a.messages[language] || a.messages.en}</p>
               <p className="mt-2 text-xs text-slate-600 wrap-anywhere">Expires {timeLabel(a.expiresAt)} · Source report {a.reportId}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Link className="btn" href="/#reports"><Icon name="fact_check" /> Source reports</Link>
-                <button type="button" className="btn btn-primary" aria-expanded={selected === a.id}
-                  onClick={() => { select(selected === a.id ? null : a.id); setNotice(""); }}>
-                  {selected === a.id ? "Close review" : "Review history and actions"}
+                <a className="btn" href={targetHref("/live-situation", "report", a.reportId)}><Icon name="fact_check" /> Source report</a>
+                <button type="button" className="btn btn-primary" aria-expanded={activeSelection === a.id}
+                  onClick={() => { clearTarget(); select(activeSelection === a.id ? null : a.id); setNotice(""); }}>
+                  {activeSelection === a.id ? "Close review" : "Review history and actions"}
                 </button>
               </div>
             </div>
-            {selected === a.id && <AlertActions key={a.id + ":" + a.version} alert={a} refresh={feed.refresh} result={setNotice} />}
+            {activeSelection === a.id && <AlertActions key={a.id + ":" + a.version} alert={a} refresh={feed.refresh} result={setNotice} />}
           </article>)}
         </div>}
     </section>

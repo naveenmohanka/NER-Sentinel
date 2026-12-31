@@ -234,3 +234,10 @@ body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
   .preview-stat strong { font-size: 18px; }
   .preview-nav a { white-space: nowrap; padding: 7px 9px; }
 }
+
+.report-row[id^="report-"], .alert-record[id^="alert-"] { scroll-margin-top: calc(var(--header-height) + 16px); }
+.report-row:focus, .alert-record:focus { outline: 2px solid #b5232b; outline-offset: -2px; }
+.situation-map { border-top: 3px solid #b5232b; }
+.public-map .panel-header { background: #fff8f6; }
+.preview-zone.selected-zone { border-color: #b5232b; box-shadow: inset 0 0 0 1px #b5232b; background: #fff0ed; }
+.preview-zone .btn[aria-pressed=true] { color: #8e1f26; border-color: #c76460; background: #ffe3dd; }

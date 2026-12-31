@@ -53,11 +53,11 @@ export default function PublicPreview() {
         {zones.status === "loading" ? <p className="panel-body" role="status">Loading public zones…</p>
           : !ready ? <div className="panel-body" role="status">Zone data unavailable. <button className="btn" onClick={zones.refresh}>Retry</button></div>
           : zones.data.length === 0 ? <p className="panel-body">No zones returned.</p>
-          : <div className="preview-zone-grid">{zones.data.map(zone => <article className="preview-zone" key={zone.zone_id}>
+          : <div className="preview-zone-grid">{zones.data.map(zone => <article className={"preview-zone " + (focus?.key === zone.zone_id ? "selected-zone" : "")} key={zone.zone_id}>
             <div className="preview-zone-title"><span className="report-icon"><Icon name="location_on" /></span>
               <strong>{zone.zone_id}</strong></div>
             <p>Assessment mode · {zone.assessment_mode || "Unavailable"}</p>
-            <button type="button" className="btn" onClick={() => {
+            <button type="button" className="btn" aria-pressed={focus?.key === zone.zone_id} onClick={() => {
               setFocus({ ...zone.center, name: zone.zone_id, key: zone.zone_id });
               document.getElementById("zone-map")?.scrollIntoView({ block: "start" });
             }}><Icon name="my_location" /> Locate on map</button>
