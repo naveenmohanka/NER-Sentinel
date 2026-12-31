@@ -72,7 +72,7 @@ private fun SessionControls() {
                     active = true
                     token = ""
                     expanded = false
-                    SyncScheduler.schedule(app)
+                    SyncScheduler.schedule(app, resumeAuthFailures = true)
                 }) { Text("Set token") }
                 if (active) TextButton(onClick = {
                     AccessSession.token = ""
