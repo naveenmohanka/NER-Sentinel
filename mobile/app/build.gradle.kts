@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -52,7 +54,7 @@ android {
         val oidcScope = providers.gradleProperty("NER_OIDC_SCOPE").orElse("openid").get().trim()
         require(oidcIssuer.isBlank() == oidcClient.isBlank()) { "Set both OIDC issuer and client ID" }
         if (oidcIssuer.isNotBlank()) {
-            val issuerUri = java.net.URI(oidcIssuer)
+            val issuerUri = URI(oidcIssuer)
             require(issuerUri.scheme == "https" && issuerUri.host != null && issuerUri.userInfo == null &&
                 issuerUri.query == null && issuerUri.fragment == null) { "OIDC issuer must be an HTTPS URL" }
         }
