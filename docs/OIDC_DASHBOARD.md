@@ -41,6 +41,10 @@ The isolated field-test build keeps its existing test session behavior.
 
 For background uploads after expiry, the provider must issue a usable refresh
 token. Otherwise the user must sign in again before queued reports can sync.
+Successful sign-in or setting a new pilot token schedules recovery of unsent
+reports previously denied with HTTP 401 or 403. Other upload failures remain
+visible and require their own resolution. The app marks a report Sent only
+when the backend returns a complete successful report receipt.
 
 Verify sign-in, callback, correct API audience and scopes, expiry, local sign-out
 and denied access with a real staging identity provider before deployment.

@@ -90,6 +90,7 @@ fun ReportHistory(
                                     Text("Sync failed (${entry.syncError}). Your copy is safe on this device.",
                                         color = palette.error, style = type.bodyMedium)
                                     if (entry.syncError in setOf("HTTP 401", "HTTP 403")) {
+                                        Hint("Sign in again or set an access token to retry reports blocked by authentication.")
                                         TextButton(onClick = openSettings) { Text("Check connection session") }
                                     }
                                     OutlinedButton(onClick = { retry(entry.id) }) { Text("Retry sync") }
