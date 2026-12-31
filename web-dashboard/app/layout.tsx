@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" className="h-full antialiased">
-    <body><AuthBoundary><CommandShell>{children}</CommandShell></AuthBoundary></body>
+    <body>{process.env.NEXT_PUBLIC_READ_ONLY_PREVIEW === "true" ? children :
+      <AuthBoundary><CommandShell>{children}</CommandShell></AuthBoundary>}</body>
   </html>;
 }
