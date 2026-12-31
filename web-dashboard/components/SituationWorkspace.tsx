@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
-import { useReports, useZones, reportCount, reportLabel } from "@/lib/command-feed";
+import { useReports, useZones, useAlerts, reportCount, reportLabel } from "@/lib/command-feed";
 import { PageHeading, Metric, RouteCard } from "./CommandUI";
 import LiveRiskMap, { type MapFocus } from "./LiveRiskMap";
 import ActiveIncidentsLog from "./ActiveIncidentsLog";
 import ZoneSummary from "./ZoneSummary";
 import { Icon } from "./Sidebar";
+import OfficerAttention from "./OfficerAttention";
 
 type Selection = { type: "report" | "zone"; id: string } | null;
 
 export default function SituationWorkspace({ live = false }: { live?: boolean }) {
   const reports = useReports();
   const zones = useZones();
+  const alerts = useAlerts();
   const [selection, select] = useState<Selection>(null);
   const locate = useCallback((id: string) => {
     select({ type: "report", id });
@@ -32,11 +34,11 @@ export default function SituationWorkspace({ live = false }: { live?: boolean })
 
   return <div className="section-stack">
     <div>
-      <PageHeading title={live ? "Live situation" : "Situation overview"} description={live
+      <PageHeading eyebrow="Monitoring · Gangtok pilot" title={live ? "Live situation" : "Situation overview"} description={live
         ? "Inspect submitted field positions, filter incident reports and review their evidence."
         : "Monitor incoming field reports, pilot-zone conditions and officer review activity."}>
         <a className="btn" href="#reports"><Icon name="fact_check" /> Review queue</a>
-        <button type="button" className="btn" onClick={() => { reports.refresh(); zones.refresh(); }}><Icon name="refresh" /> Refresh</button>
+        <button type="button" className="btn" onClick={() => { reports.refresh(); zones.refresh(); alerts.refresh(); }}><Icon name="refresh" /> Refresh</button>
         <Link className="btn btn-report" href="/report-hazard"><Icon name="add_circle" /> Report hazard</Link>
       </PageHeading>
       <div className="metric-grid">
@@ -45,6 +47,7 @@ export default function SituationWorkspace({ live = false }: { live?: boolean })
         <Metric label="Verified reports" value={reportCount(reports, "VERIFIED")} icon="task_alt" detail="Reviewed field reports" />
         <Metric label="Pilot zones" value={zones.status === "ready" ? zones.data.length : "—"} icon="location_on" detail="Sample Gangtok boundaries" tone="slate" />
       </div>
+      {!live && <OfficerAttention feed={alerts} />}
       <div className={live ? "section-stack" : "overview-grid"}>
         <LiveRiskMap zones={zones} reports={reports} focus={focus} selectReport={id => select({ type: "report", id })} clearFocus={() => select(null)} />
         {!live && <div className="section-stack">
