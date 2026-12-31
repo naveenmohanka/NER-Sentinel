@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -19,8 +20,13 @@ import static org.springframework.security.authorization.AuthorityAuthorizationM
 
 @Configuration
 public class SecurityConfig {
+    /** Explicit production always takes precedence over local convenience profiles. */
+    public static boolean localAccess(Environment environment) {
+        return !environment.matchesProfiles("prod") && environment.matchesProfiles("dev | test");
+    }
+
     @Bean
-    @Profile("!dev & !test")
+    @Profile("prod | (!dev & !test)")
     SecurityFilterChain production(HttpSecurity http) throws Exception {
         return http.cors(cors -> {}).csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -46,7 +52,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    @Profile("!dev & !test")
+    @Profile("prod | (!dev & !test)")
     JwtDecoder jwtDecoder(@Value("${sentinel.issuer}") String issuer,
                           @Value("${sentinel.audience}") String audience) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withIssuerLocation(issuer).build();
@@ -58,7 +64,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    @Profile("dev | test")
+    @Profile("(dev | test) & !prod")
     SecurityFilterChain development(HttpSecurity http) throws Exception {
         return http.cors(cors -> {}).csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth.anyRequest().permitAll()).build();

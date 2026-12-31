@@ -1,6 +1,7 @@
 package com.example.nersentinel.alerts;
 
 import org.springframework.core.env.Environment;
+import com.example.nersentinel.config.SecurityConfig;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -13,7 +14,7 @@ public class AlertController {
     private final boolean local;
     public AlertController(AlertService alerts, Environment env) {
         this.alerts = alerts;
-        local = env.matchesProfiles("dev", "test");
+        local = SecurityConfig.localAccess(env);
     }
     private String actor(Jwt jwt) { return local ? "local-demo" : jwt == null ? null : jwt.getSubject(); }
     @GetMapping("/inbox") public List<Map<String,Object>> inbox() { return alerts.list(true); }

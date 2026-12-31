@@ -34,6 +34,12 @@ Restart the backend and verify report history and photo preview still work.
 Cancel the alert and verify the device clears it. Test an expired token,
 network loss, and a conflicting retry with different evidence.
 
-The Android and dashboard clients need an identity-provider login integration
-for unattended production use. Their current manually supplied session tokens
-are intended for pilot testing. Configure HTTPS endpoints for both clients.
+Android and dashboard support optional OIDC authorization-code login with PKCE.
+Configure their issuer, public client IDs, redirect URIs and scopes against the
+same identity provider as the API. See [dashboard setup](OIDC_DASHBOARD.md).
+Without client configuration, the pilot token controls remain available.
+Use HTTPS endpoints for both clients.
+
+Explicit `prod` takes precedence if a local profile is also active. Local
+`dev` and `test` profiles alone allow unauthenticated requests and must never
+be exposed publicly.
