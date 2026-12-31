@@ -1,7 +1,7 @@
 name: Integration checks
 on:
   pull_request:
-    branches: [develop, main, integration/field-reporting-review]
+    branches: [develop, main, 'integration/field-reporting-review']
 permissions:
   contents: read
 jobs:
