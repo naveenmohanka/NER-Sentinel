@@ -53,6 +53,11 @@ jobs:
         run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run build
+      - name: Build read-only dashboard preview
+        env:
+          NEXT_PUBLIC_READ_ONLY_PREVIEW: 'true'
+          NEXT_PUBLIC_API_BASE_URL: /api/preview
+        run: npm run build
   android:
     runs-on: ubuntu-latest
     defaults:
