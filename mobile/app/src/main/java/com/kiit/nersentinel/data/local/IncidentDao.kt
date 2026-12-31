@@ -23,6 +23,9 @@ interface IncidentDao {
     @Query("UPDATE incident_reports SET syncError = :error WHERE id = :incidentId")
     suspend fun markFailed(incidentId: Long, error: String)
 
+    @Query("UPDATE incident_reports SET syncError = NULL WHERE offlineSynced = 0 AND syncError IN ('HTTP 401', 'HTTP 403')")
+    suspend fun requeueAuthenticationFailures(): Int
+
     @Query("UPDATE incident_reports SET syncError = NULL WHERE id = :incidentId")
     suspend fun retry(incidentId: Long)
 }
