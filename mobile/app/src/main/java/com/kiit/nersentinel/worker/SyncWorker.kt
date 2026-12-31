@@ -5,114 +5,44 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.kiit.nersentinel.data.local.DatabaseProvider
 import com.kiit.nersentinel.data.repository.IncidentRepository
-import com.kiit.nersentinel.model.IncidentReport
-import com.kiit.nersentinel.network.ApiClient
-import com.kiit.nersentinel.network.MultipartUtils
-import com.kiit.nersentinel.network.ReportRequest
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
+import com.kiit.nersentinel.network.ReportUploader
+import com.kiit.nersentinel.network.InvalidAttachmentException
+import kotlinx.coroutines.CancellationException
 
-class SyncWorker(
-    context: Context,
-    workerParams: WorkerParameters
-) : CoroutineWorker(context, workerParams) {
-
+class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-
-        return try {
-
-            val database =
-                DatabaseProvider.getDatabase(applicationContext)
-
-            val repository =
-                IncidentRepository(database.incidentDao())
-
-            val unsyncedReports =
-                repository.getUnsyncedIncidents()
-
-            unsyncedReports.forEach { report ->
-
-                val response =
-                    if (report.imageUri != null) {
-
-                        // Image attached → multipart upload
-                        val reportData =
-                            createMultipartReportData(report)
-
-                        val imagePart =
-                            MultipartUtils.createImagePart(
-                                applicationContext,
-                                report.imageUri
-                            )
-
-                        ApiClient.apiService.submitReportWithImage(
-                            reportData = reportData,
-                            image = imagePart
-                        )
-
-                    } else {
-
-                        // No image → existing JSON upload
-                        val request = ReportRequest(
-                            deviceId = report.deviceId,
-                            lat = report.lat,
-                            lng = report.lng,
-                            reportType = report.reportType,
-                            timestamp = report.timestamp,
-                            offlineSynced = report.offlineSynced
-                        )
-
-                        ApiClient.apiService.submitReport(request)
-                    }
-
-                if (response.isSuccessful) {
-
-                    repository.markIncidentAsSynced(report.id)
-
-                } else {
-
-                    return Result.retry()
-                }
-            }
-
-            Result.success()
-
-        } catch (_: Exception) {
-
-            Result.retry()
+        val repository = IncidentRepository(DatabaseProvider.getDatabase(applicationContext).incidentDao())
+        if (inputData.getBoolean(SyncScheduler.RECOVER_AUTH, false) && runAttemptCount == 0) {
+            repository.requeueAuthenticationFailures()
         }
-    }
-
-    private fun createMultipartReportData(
-        report: IncidentReport
-    ): Map<String, RequestBody> {
-
-        val mediaType =
-            "text/plain".toMediaTypeOrNull()
-
-        return mapOf(
-            "device_id" to report.deviceId
-                .toRequestBody(mediaType),
-
-            "lat" to report.lat
-                .toString()
-                .toRequestBody(mediaType),
-
-            "lng" to report.lng
-                .toString()
-                .toRequestBody(mediaType),
-
-            "report_type" to report.reportType
-                .toRequestBody(mediaType),
-
-            "timestamp" to report.timestamp
-                .toString()
-                .toRequestBody(mediaType),
-
-            "offline_synced" to report.offlineSynced
-                .toString()
-                .toRequestBody(mediaType)
-        )
+        var retry = false
+        var sent = false
+        var failed = false
+        for (report in repository.getUnsyncedIncidents()) {
+            try {
+                val response = ReportUploader.upload(applicationContext, report)
+                when (val outcome = classifyUpload(response.code(), response.body())) {
+                    UploadOutcome.Sent -> {
+                        repository.markIncidentAsSynced(report.id)
+                        sent = true
+                    }
+                    UploadOutcome.Retry -> retry = true
+                    is UploadOutcome.Failed -> {
+                        repository.markFailed(report.id, outcome.reason)
+                        failed = true
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (invalid: InvalidAttachmentException) {
+                repository.markFailed(report.id, invalid.message ?: "Photo unavailable")
+                failed = true
+            } catch (error: Exception) {
+                retry = true
+            }
+        }
+        if (retry) return Result.retry()
+        if (sent && !failed) SyncStatusManager.showSuccess()
+        return Result.success()
     }
 }

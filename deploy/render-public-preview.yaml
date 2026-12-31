@@ -1,0 +1,28 @@
+# Isolated, read-only public preview. Protected endpoints remain denied.
+services:
+  - type: web
+    name: ner-sentinel-public-preview
+    runtime: docker
+    plan: free
+    branch: integration/field-reporting-review
+    autoDeployTrigger: off
+    dockerfilePath: ./deploy/backend.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/zones
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: public-preview
+      - key: RENDER_DATABASE_URL
+        fromDatabase:
+          name: ner-sentinel-preview-db
+          property: connectionString
+      - key: SENTINEL_STORAGE_MODE
+        value: database
+      - key: SENTINEL_PUSH_ENABLED
+        value: "false"
+      - key: SENTINEL_ENVIRONMENT_ENABLED
+        value: "false"
+databases:
+  - name: ner-sentinel-preview-db
+    plan: free
+    ipAllowList: []

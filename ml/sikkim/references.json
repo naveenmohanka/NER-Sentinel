@@ -1,0 +1,85 @@
+{
+  "sources": {
+    "132513": "https://www.sikkim.gov.in/media/press-release/press-info?id=132513&name=Press+release+from+the+District+Disaster+Management+Authority+Gangtok",
+    "133005": "https://www.sikkim.gov.in/media/press-release/press-info?id=133005&name=Press+release+from+the+District+Disaster+Management+Authority%2C+Gangtok",
+    "133010": "https://www.sikkim.gov.in/media/press-release/press-info?id=133010&name=Press+release+from+the+District+Disaster+Management+Authority%2C+Gangtok",
+    "165264": "https://www.sikkim.gov.in/media/press-release/press-info?id=165264&name=Press+Release+from+District+Disaster+Management+Authority%2C+Gangtok",
+    "165730": "https://www.sikkim.gov.in/media/press-release/press-info?id=165730&name=Press+Release+from+District+Disaster+Management+Authority%2C+Gangtok+District"
+  },
+  "gsi": {
+    "3rd Mile to 13th Mile BRO Road Sector": "https://bhusanket.gsi.gov.in/Output/NLSM_10KMap_pdf/Sikkim/3rd%20Mile%20to%2013th%20Mile%20BRO%20Road%20Sector%20Area%20Susceptibility%20Map.pdf",
+    "Burtuk-Kabi Road Corridor": "https://bhusanket.gsi.gov.in/Output/NLSM_10KMap_pdf/Sikkim/Burtuk-Kabi%20Road%20Corridor%20Area%20Susceptibility%20Map.pdf",
+    "Kabi-Phodong Road Corridor": "https://bhusanket.gsi.gov.in/Output/NLSM_10KMap_pdf/Sikkim/Kabi-Phodong%20Road%20Corridor%20Area%20Susceptibility%20Map.pdf",
+    "Ranipool-Tshalumthang Road Corridor": "https://bhusanket.gsi.gov.in/Output/NLSM_10KMap_pdf/Sikkim/Ranipool-Tshalumthang%20Road%20Corridor%20Area%20Susceptibility%20Map.pdf",
+    "Singhik-Manul-Paegum-Chungthang Road Sector": "https://bhusanket.gsi.gov.in/Output/NLSM_10KMap_pdf/Sikkim/Singhik-Manul-Paegum-Chungthang%20Road%20Sector%20Area%20Susceptibility%20Map.pdf",
+    "Singtam-Mangkha-Dikchu Road Corridor Part I": "https://bhusanket.gsi.gov.in/Output/NLSM_10KMap_pdf/Sikkim/Singtam-Mangkha-Dikchu%20Road%20Corridor%20Area%20Susceptibility%20Map%20Part%20I.pdf",
+    "Singtam-Mangkha-Dikchu Road Corridor Part II": "https://bhusanket.gsi.gov.in/Output/NLSM_10KMap_pdf/Sikkim/Singtam-Mangkha-Dikchu%20Road%20Corridor%20Area%20Susceptibility%20Map%20Part%20II.pdf",
+    "Tshalumthang - Rangpo Road Corridor": "https://bhusanket.gsi.gov.in/Output/NLSM_10KMap_pdf/Sikkim/Tshalumthang%20-%20Rangpo%20Road%20Corridor%20Area%20Susceptibility%20Map.pdf"
+  },
+  "records": [
+    {
+      "place": "Sokey Gaon, Nandok",
+      "event_day": "2025-05-22",
+      "approx_time_ist": "11:00",
+      "published": "2025-05-22",
+      "summary": "The district authority reported a slide above the pipeline work site near 11th Mile.",
+      "source_id": "132513"
+    },
+    {
+      "place": "Kopi Bhari, Syari",
+      "event_day": "2025-07-28",
+      "published": "2025-07-29",
+      "summary": "The district authority linked the slide to heavy rain and drainage failure. Two homes were damaged.",
+      "source_id": "133010"
+    },
+    {
+      "place": "Greendale",
+      "event_day": null,
+      "published": "2025-07-29",
+      "summary": "Inspectors documented slide damage to vehicles.",
+      "source_id": "133005"
+    },
+    {
+      "place": "Namnang Road",
+      "event_day": null,
+      "published": "2025-07-29",
+      "summary": "A slide damaged a water supply line.",
+      "source_id": "133005"
+    },
+    {
+      "place": "Navey",
+      "event_day": null,
+      "published": "2025-07-29",
+      "summary": "Officials inspected a severe slide at a residential site.",
+      "source_id": "133005"
+    },
+    {
+      "place": "Namong",
+      "event_day": null,
+      "published": "2025-07-29",
+      "summary": "A rain-triggered slide disrupted the Nandok water supply.",
+      "source_id": "133010"
+    },
+    {
+      "place": "Perbing Ward, Ranka",
+      "event_day": null,
+      "published": "2026-06-29",
+      "summary": "Field inspectors confirmed an active slide and damage to houses.",
+      "source_id": "165264"
+    },
+    {
+      "place": "Thamidara and Changrang Ward",
+      "event_day": null,
+      "published": "2026-06-29",
+      "summary": "Inspectors reported a rain-triggered slide affecting two homes.",
+      "source_id": "165264"
+    },
+    {
+      "place": "Gangtok district",
+      "event_day": null,
+      "published": "2026-09-17",
+      "summary": "A district-wide assessment documented landslides, road disruption and debris flow.",
+      "source_id": "165730"
+    }
+  ]
+}

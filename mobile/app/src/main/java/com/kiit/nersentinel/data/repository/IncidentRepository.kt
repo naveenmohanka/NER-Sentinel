@@ -27,4 +27,8 @@ class IncidentRepository(
     ) {
         incidentDao.markAsSynced(incidentId)
     }
+
+    suspend fun markFailed(id: Long, error: String) = incidentDao.markFailed(id, error)
+    suspend fun requeueAuthenticationFailures(): Int = incidentDao.requeueAuthenticationFailures()
+    suspend fun retry(id: Long) = incidentDao.retry(id)
 }

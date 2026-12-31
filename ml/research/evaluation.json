@@ -1,0 +1,26 @@
+{
+  "status": "EXPLORATORY_WEAK_LABELS_NOT_OPERATIONAL",
+  "dataset_sha256": "a026997d71af1d0b0c42a5d7fa37f74cd9dccc04db87dd850b6c42a8edb707a8",
+  "sklearn_version": "1.8.0",
+  "features": [
+    "precip_1d_mm",
+    "precip_3d_mm",
+    "precip_7d_mm",
+    "elevation_m"
+  ],
+  "train_rows": 142,
+  "test_rows": 40,
+  "train_cells": 34,
+  "test_cells": 16,
+  "excluded_split_rows": 218,
+  "roc_auc": 0.6224999999999999,
+  "roc_auc_cell_bootstrap_95_interval": [
+    0.43134765625,
+    0.7792448162807181
+  ],
+  "average_precision": 0.6551997731564212,
+  "balanced_accuracy_at_0_5": 0.525,
+  "precision_at_0_5": 0.5238095238095238,
+  "recall_at_0_5": 0.55,
+  "interpretation": "Classifies reported days versus matched unlabelled days in ERA5. Background is not verified absence. Metrics do not measure operational landslide forecast skill or calibrated event probability."
+}
