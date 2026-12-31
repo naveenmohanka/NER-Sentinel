@@ -138,3 +138,63 @@ body { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
   .preview-brand strong { font-size: 17px; }
   .preview-brand .brand-symbol { width: 36px; height: 36px; }
 }
+
+/* Alert-focused palette */
+:root {
+  --background: #f5f2f1;
+  --foreground: #29262a;
+  --muted: #615b61;
+  --border: #ded6d5;
+  --teal: #a9232a;
+  --sidebar: #281c23;
+  --ink: #2c2025;
+  --accent: #a9232a;
+}
+.command-sidebar { background: linear-gradient(165deg, #40232b 0%, #291d25 55%, #201820 100%); border-color: #52333b; }
+.sidebar-brand { border-color: #60404a; }
+.brand-symbol { background: #572a32; border-color: #85414a; color: #ff8c83; }
+.civic-mark { color: #ff827b; }
+.nav-group > p { color: #c5aeb4; }
+.nav-group > a { color: #e7d9dc; }
+.nav-group > a:hover { background: #512c35; }
+.nav-group > a.active { background: #a9232a; border-color: #d54c50; color: #fff; }
+.nav-group > a.active::before { background: #ffb0a5; }
+.workspace-scope { background: #39252d; border-color: #64414a; }
+.workspace-scope > .material-symbols-outlined { color: #ff9b91; }
+.sidebar-guidance, .sidebar-brand small { color: #d0b9c0; }
+.sidebar-guidance a { color: #ffb0a5; }
+.command-header { border-bottom-color: #dfd3d3; border-top: 3px solid #b3242c; }
+.header-section { color: #715961; }
+.header-alerts { background: #fce7e5; border-color: #edb8b3; color: #a9232a; }
+.icon-button:hover, .btn:hover { background: #f9eae7; }
+.page-heading .eyebrow, .eyebrow { color: #a9232a; }
+.btn-primary, .btn-report { background: #b5232b; color: #fff; border-color: #b5232b; }
+.btn-primary:hover, .btn-report:hover { background: #941c23; }
+.text-link { color: #a9232a; }
+.metric-card, .panel { border-color: #ded6d5; }
+.metric-card::before { background: #b5232b; }
+.metric-card:has(.metric-icon.blue)::before { background: #b5232b; }
+.metric-icon.blue { color: #a9232a; background: #fce7e5; }
+.metric-icon:not(.blue):not(.amber):not(.slate) { color: #176746; background: #e1f3e8; }
+.metric-title, .metric-value, .panel-header h2 { color: #35252b; }
+.metric-detail, .panel-header p { color: #615b61; }
+.attention-panel { border-color: #e4b8b5; box-shadow: 0 3px 12px #70212913; }
+.attention-heading { background: linear-gradient(105deg, #fbded9, #fff5f2 80%); border-color: #ecc1bb; }
+.attention-symbol { background: #b5232b; }
+.attention-heading h2 { color: #772027; }
+.attention-heading p:not(.eyebrow) { color: #714c50; }
+.attention-marker.pending { background: #ffe3dd; color: #a9232a; }
+.attention-item { border-color: #e3d3d1; }
+.attention-item:hover { background: #fff1ee; border-color: #d99c97; }
+.attention-empty { background: #faf5f3; border-color: #e7dbd7; }
+.alert-record.needs-review { border-left-color: #b5232b; }
+.alert-message { background: #fff0ed; border-color: #efcbc5; color: #642b30; }
+.status-pending { background: #ffe3dd; color: #8e1f26; border-color: #efb4ac; }
+.status-verified, .status-approved { background: #def3e8; color: #125e43; }
+.filter-tabs button[aria-pressed=true], .map-tool[aria-pressed=true] { background: #a9232a; color: #fff; border-color: #a9232a; }
+.report-icon { background: #fce9e5; border-color: #efd1cc; color: #a9232a; }
+.form-control:focus { border-color: #b5232b; }
+:focus-visible { outline-color: #b5232b; }
+.preview-masthead { background: #2b1c24; border-bottom-color: #b5232b; }
+.preview-intro { background: linear-gradient(110deg, #fff, #fff0eb); border-color: #e9cfca; }
+.map-dark-panel { background: #30252d; }
